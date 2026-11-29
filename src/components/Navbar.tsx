@@ -26,6 +26,8 @@ export type AppPage =
   | 'communities'
   | 'projects'
   | 'contact'
+  | 'privacy'
+  | 'terms'
   | 'control-panel';
 
 interface NavbarProps {

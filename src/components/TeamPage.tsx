@@ -5,6 +5,7 @@ import {
 } from '../data/teamData';
 import { useSiteContent } from '../context/SiteContentContext';
 import { Reveal } from './MotionPrimitives';
+import { TeamPageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 
 interface TeamPageProps {
@@ -20,7 +21,11 @@ export function TeamPage({
   onNavigateCareers,
   onNavigateAbout,
 }: TeamPageProps) {
-  const { teamMembers } = useSiteContent();
+  const { teamMembers, collectionLoaded } = useSiteContent();
+
+  if (!collectionLoaded.team) {
+    return <TeamPageSkeleton />;
+  }
 
   return (
     <div className="bg-white text-[#07133B]">

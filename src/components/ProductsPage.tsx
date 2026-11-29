@@ -14,6 +14,7 @@ import {
 } from '../data/productsData';
 import { useSiteContent } from '../context/SiteContentContext';
 import { Reveal } from './MotionPrimitives';
+import { ProductsPageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 import {
   CategoryTabIcon,
@@ -39,6 +40,7 @@ export function ProductsPage({
   const {
     featuredProduct,
     catalogProducts,
+    collectionLoaded,
     buildProductWhatsAppUrl,
     buildWhatsAppUrl,
   } = useSiteContent();
@@ -48,6 +50,10 @@ export function ProductsPage({
     if (activeCategory === 'all') return catalogProducts;
     return catalogProducts.filter((p) => p.category === activeCategory);
   }, [activeCategory, catalogProducts]);
+
+  if (!collectionLoaded.products) {
+    return <ProductsPageSkeleton />;
+  }
 
   const showFeaturedSpotlight =
     Boolean(featuredProduct) &&

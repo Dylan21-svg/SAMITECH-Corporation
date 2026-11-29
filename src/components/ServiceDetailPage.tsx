@@ -1,6 +1,7 @@
 import { CASE_STUDIES, type CaseStudy } from '../data/samitechData';
 import type { ServiceDetail } from '../data/servicesCatalog';
 import { useSiteContent } from '../context/SiteContentContext';
+import { ServiceDetailPageSkeleton } from './PageSkeletons';
 import {
   ServiceBottomPager,
   ServiceTopSwitcher,
@@ -26,6 +27,7 @@ interface ServiceDetailPageProps {
   onSelectService: (slug: string) => void;
   onOpenContact: (defaultCategory?: string) => void;
   onOpenCaseStudy: (study: CaseStudy) => void;
+  onOpenTrackingIntake?: (category?: 'smartphones' | 'laptops' | 'vehicles' | 'iot') => void;
 }
 
 const DARK_TOP_BAR_SLUGS = new Set(['network-services', 'networking-solutions', 'cybersecurity']);
@@ -64,8 +66,14 @@ export function ServiceDetailPage({
   onSelectService,
   onOpenContact,
   onOpenCaseStudy,
+  onOpenTrackingIntake,
 }: ServiceDetailPageProps) {
-  const { services, projects } = useSiteContent();
+  const { services, projects, collectionLoaded } = useSiteContent();
+
+  if (!collectionLoaded.services || !collectionLoaded.projects) {
+    return <ServiceDetailPageSkeleton />;
+  }
+
   const safeServices = services.length > 0 ? services : [service];
   const currentIndex = safeServices.findIndex((s) => s.slug === service.slug);
   const safeIndex = currentIndex >= 0 ? currentIndex : 0;
@@ -95,6 +103,7 @@ export function ServiceDetailPage({
         relatedStudy,
         onOpenContact,
         onOpenCaseStudy,
+        onOpenTrackingIntake,
       })}
 
       <ServiceBottomPager

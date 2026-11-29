@@ -30,6 +30,7 @@ import {
 } from '../data/teamData';
 import { useSiteContent } from '../context/SiteContentContext';
 import { Reveal } from './MotionPrimitives';
+import { TeamMemberProfilePageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 
 interface TeamMemberProfilePageProps {
@@ -72,7 +73,12 @@ export function TeamMemberProfilePage({
   onNavigateHome,
   onOpenContact,
 }: TeamMemberProfilePageProps) {
-  const { teamMembers } = useSiteContent();
+  const { teamMembers, collectionLoaded } = useSiteContent();
+
+  if (!collectionLoaded.team) {
+    return <TeamMemberProfilePageSkeleton />;
+  }
+
   const otherLeaders = teamMembers.filter((item) => item.id !== member.id);
 
   return (

@@ -10,42 +10,34 @@ import {
 import { CAREERS_SHOWCASE_MEDIA } from '../data/servicesCatalog';
 import type { CareerOpening } from '../data/careersData';
 import { useSiteContent } from '../context/SiteContentContext';
+import { CareerApplicationModal } from './CareerApplicationModal';
 import { Reveal, SAMITECH_EASE } from './MotionPrimitives';
+import { CareersPageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 import { CareerFeatureIcon, SolidBriefcaseIcon } from './ShowcaseIcons';
 
 interface CareersPageProps {
-  onOpenContact: (defaultCategory?: string) => void;
+  onOpenContact?: (defaultCategory?: string) => void;
   onNavigateTeam: () => void;
+  onOpenLegal?: (doc: 'privacy' | 'terms') => void;
 }
 
-const WHY_WORK_ITEMS = [
-  {
-    id: 'innovative-projects',
-    title: 'Innovative Projects',
-    description: 'Ship impactful software, AI, and security systems across Africa & beyond.',
-  },
-  {
-    id: 'supportive-team',
-    title: 'Supportive Team',
-    description: 'Collaborate with curious, approachable senior engineers in Cameroon and remotely.',
-  },
-  {
-    id: 'career-growth',
-    title: 'Career Growth',
-    description: 'Structured mentorship, certifications, and real architectural ownership.',
-  },
-  {
-    id: 'competitive-benefits',
-    title: 'Competitive Benefits',
-    description: 'Performance stipends, flexible hybrid schedules, and continuous learning perks.',
-  },
-];
-
-export function CareersPage({ onOpenContact, onNavigateTeam }: CareersPageProps) {
-  const { careers } = useSiteContent();
+export function CareersPage({
+  onNavigateTeam,
+  onOpenLegal,
+}: CareersPageProps) {
+  const { careers, settings, collectionLoaded } = useSiteContent();
   const openCareers = careers.filter((job) => job.isOpen !== false);
+  const whyWorkItems = settings.careerPerks;
   const [selectedOpening, setSelectedOpening] = useState<CareerOpening | null>(null);
+  const [applicationModalState, setApplicationModalState] = useState<{
+    isOpen: boolean;
+    opening: CareerOpening | null;
+  }>({ isOpen: false, opening: null });
+
+  const openApplicationForm = (opening: CareerOpening | null) => {
+    setApplicationModalState({ isOpen: true, opening });
+  };
 
   useEffect(() => {
     if (!selectedOpening) return;
@@ -57,6 +49,10 @@ export function CareersPage({ onOpenContact, onNavigateTeam }: CareersPageProps)
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedOpening]);
+
+  if (!collectionLoaded.careers || !collectionLoaded.settings) {
+    return <CareersPageSkeleton />;
+  }
 
   const scrollToOpenings = () => {
     const el = document.getElementById('current-openings');
@@ -160,7 +156,7 @@ export function CareersPage({ onOpenContact, onNavigateTeam }: CareersPageProps)
           </Reveal>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
-            {WHY_WORK_ITEMS.map((item, index) => (
+            {whyWorkItems.map((item, index) => (
               <Reveal
                 key={item.id}
                 direction="bottom"
@@ -227,7 +223,7 @@ export function CareersPage({ onOpenContact, onNavigateTeam }: CareersPageProps)
                   <div className="pt-1 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() => onOpenContact('Internships & Training')}
+                      onClick={() => openApplicationForm(openCareers[0] ?? null)}
                       className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-[#07133B] bg-white hover:bg-[#E3EEFF] rounded-full shadow-md transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>Join Our Team</span>
@@ -317,7 +313,7 @@ export function CareersPage({ onOpenContact, onNavigateTeam }: CareersPageProps)
                   </span>
                   <button
                     type="button"
-                    onClick={() => onOpenContact('Internships & Training')}
+                    onClick={() => openApplicationForm(null)}
                     className="inline-flex items-center gap-1 text-xs font-bold text-[#002BFF] hover:text-[#DC0914] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>Apply Now</span>
@@ -404,9 +400,9 @@ export function CareersPage({ onOpenContact, onNavigateTeam }: CareersPageProps)
                   <button
                     type="button"
                     onClick={() => {
-                      const title = selectedOpening.title;
+                      const targetOpening = selectedOpening;
                       setSelectedOpening(null);
-                      onOpenContact(`Careers: ${title}`);
+                      openApplicationForm(targetOpening);
                     }}
                     className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white rounded-full bg-gradient-to-r from-[#001AFF] to-[#0044FF] hover:from-[#0000CC] hover:to-[#002BFF] transition-all cursor-pointer"
                   >
@@ -419,6 +415,18 @@ export function CareersPage({ onOpenContact, onNavigateTeam }: CareersPageProps)
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* DEDICATED INTERNSHIP & CAREER APPLICATION MODAL */}
+      <CareerApplicationModal
+        isOpen={applicationModalState.isOpen}
+        opening={applicationModalState.opening}
+        openings={openCareers}
+        onClose={() => setApplicationModalState({ isOpen: false, opening: null })}
+        onOpenLegal={(doc) => {
+          setApplicationModalState({ isOpen: false, opening: null });
+          onOpenLegal?.(doc);
+        }}
+      />
     </div>
   );
 }

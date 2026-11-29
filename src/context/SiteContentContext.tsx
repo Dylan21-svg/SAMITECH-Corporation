@@ -36,13 +36,28 @@ import {
 } from '../lib/firebase';
 import { SAMITECH_MEDIA_LIBRARY } from '../lib/mediaAssets';
 import {
+  ABOUT_PAGE_MILESTONES,
+  ABOUT_PAGE_VALUES,
   CASE_STUDIES,
   COMPANY_CONTACT,
+  DEFAULT_ABOUT_KPI_STRIP,
+  DEFAULT_CAREER_PERKS,
+  DEFAULT_GROWTH_TELEMETRY,
+  DEFAULT_PRIVACY_POLICY_SECTIONS,
+  DEFAULT_TERMS_OF_SERVICE_SECTIONS,
+  DEFAULT_UPTIME_TELEMETRY,
   FAQ_ITEMS,
   SERVICES,
+  type AboutKpiItem,
+  type AboutMilestoneItem,
+  type AboutValueItem,
+  type CareerPerkItem,
   type CaseStudy,
   type FaqItem,
+  type GrowthTelemetryPoint,
+  type LegalPolicySection,
   type ServiceItem,
+  type UptimeDepartmentPoint,
 } from '../data/samitechData';
 import {
   ALL_PRODUCTS,
@@ -79,6 +94,14 @@ export interface SiteSettings {
   regions: string;
   founded: string;
   availability: string;
+  aboutKpis: AboutKpiItem[];
+  aboutValues: AboutValueItem[];
+  aboutMilestones: AboutMilestoneItem[];
+  growthTelemetry: GrowthTelemetryPoint[];
+  uptimeSlaTelemetry: UptimeDepartmentPoint[];
+  careerPerks: CareerPerkItem[];
+  privacyPolicySections: LegalPolicySection[];
+  termsOfServiceSections: LegalPolicySection[];
 }
 
 export interface AdminUserRecord {
@@ -124,7 +147,138 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   regions: COMPANY_CONTACT.regions,
   founded: COMPANY_CONTACT.founded,
   availability: COMPANY_CONTACT.availability,
+  aboutKpis: DEFAULT_ABOUT_KPI_STRIP,
+  aboutValues: ABOUT_PAGE_VALUES,
+  aboutMilestones: ABOUT_PAGE_MILESTONES,
+  growthTelemetry: DEFAULT_GROWTH_TELEMETRY,
+  uptimeSlaTelemetry: DEFAULT_UPTIME_TELEMETRY,
+  careerPerks: DEFAULT_CAREER_PERKS,
+  privacyPolicySections: DEFAULT_PRIVACY_POLICY_SECTIONS,
+  termsOfServiceSections: DEFAULT_TERMS_OF_SERVICE_SECTIONS,
 };
+
+function sanitizeExtendedSettingsArrays(next: Partial<SiteSettings>) {
+  const aboutKpis = (
+    Array.isArray(next.aboutKpis) && next.aboutKpis.length > 0
+      ? next.aboutKpis
+      : DEFAULT_ABOUT_KPI_STRIP
+  )
+    .slice(0, 6)
+    .map((item, idx) => ({
+      id: (item.id || `kpi-${idx + 1}`).trim().slice(0, 60),
+      topLabel: (item.topLabel || '').trim().slice(0, 60),
+      bottomLabel: (item.bottomLabel || '').trim().slice(0, 80),
+      emphasizeBottom: Boolean(item.emphasizeBottom),
+    }));
+
+  const aboutValues = (
+    Array.isArray(next.aboutValues) && next.aboutValues.length > 0
+      ? next.aboutValues
+      : ABOUT_PAGE_VALUES
+  )
+    .slice(0, 6)
+    .map((item, idx) => ({
+      id: (item.id || `value-${idx + 1}`).trim().slice(0, 60),
+      title: (item.title || '').trim().slice(0, 100),
+      description: (item.description || '').trim().slice(0, 500),
+    }));
+
+  const aboutMilestones = (
+    Array.isArray(next.aboutMilestones) && next.aboutMilestones.length > 0
+      ? next.aboutMilestones
+      : ABOUT_PAGE_MILESTONES
+  )
+    .slice(0, 10)
+    .map((item) => ({
+      year: (item.year || '').trim().slice(0, 40),
+      title: (item.title || '').trim().slice(0, 120),
+      detail: (item.detail || '').trim().slice(0, 500),
+    }));
+
+  const growthTelemetry = (
+    Array.isArray(next.growthTelemetry) && next.growthTelemetry.length > 0
+      ? next.growthTelemetry
+      : DEFAULT_GROWTH_TELEMETRY
+  )
+    .slice(0, 12)
+    .map((item) => ({
+      period: (item.period || '').trim().slice(0, 24),
+      deployments: Number.isFinite(Number(item.deployments)) ? Number(item.deployments) : 0,
+      managedNodes: Number.isFinite(Number(item.managedNodes)) ? Number(item.managedNodes) : 0,
+      note: (item.note || '').trim().slice(0, 240),
+    }));
+
+  const uptimeSlaTelemetry = (
+    Array.isArray(next.uptimeSlaTelemetry) && next.uptimeSlaTelemetry.length > 0
+      ? next.uptimeSlaTelemetry
+      : DEFAULT_UPTIME_TELEMETRY
+  )
+    .slice(0, 10)
+    .map((item) => ({
+      department: (item.department || '').trim().slice(0, 80),
+      shortLabel: (item.shortLabel || '').trim().slice(0, 30),
+      uptime: Number.isFinite(Number(item.uptime))
+        ? Math.min(100, Math.max(0, Number(item.uptime)))
+        : 99.9,
+      responseSla: (item.responseSla || '').trim().slice(0, 80),
+      color: (item.color || '#002BFF').trim().slice(0, 20),
+    }));
+
+  const careerPerks = (
+    Array.isArray(next.careerPerks) && next.careerPerks.length > 0
+      ? next.careerPerks
+      : DEFAULT_CAREER_PERKS
+  )
+    .slice(0, 8)
+    .map((item, idx) => ({
+      id: (item.id || `perk-${idx + 1}`).trim().slice(0, 60),
+      title: (item.title || '').trim().slice(0, 80),
+      description: (item.description || '').trim().slice(0, 300),
+    }));
+
+  const privacyPolicySections = (
+    Array.isArray(next.privacyPolicySections) && next.privacyPolicySections.length > 0
+      ? next.privacyPolicySections
+      : DEFAULT_PRIVACY_POLICY_SECTIONS
+  )
+    .slice(0, 12)
+    .map((sec, idx) => ({
+      id: (sec.id || `privacy-${idx + 1}`).trim().slice(0, 60),
+      title: (sec.title || '').trim().slice(0, 140),
+      summary: (sec.summary || '').trim().slice(0, 900),
+      bullets: (Array.isArray(sec.bullets) ? sec.bullets : [])
+        .map((b) => String(b).trim().slice(0, 400))
+        .filter(Boolean)
+        .slice(0, 10),
+    }));
+
+  const termsOfServiceSections = (
+    Array.isArray(next.termsOfServiceSections) && next.termsOfServiceSections.length > 0
+      ? next.termsOfServiceSections
+      : DEFAULT_TERMS_OF_SERVICE_SECTIONS
+  )
+    .slice(0, 12)
+    .map((sec, idx) => ({
+      id: (sec.id || `terms-${idx + 1}`).trim().slice(0, 60),
+      title: (sec.title || '').trim().slice(0, 140),
+      summary: (sec.summary || '').trim().slice(0, 900),
+      bullets: (Array.isArray(sec.bullets) ? sec.bullets : [])
+        .map((b) => String(b).trim().slice(0, 400))
+        .filter(Boolean)
+        .slice(0, 10),
+    }));
+
+  return {
+    aboutKpis,
+    aboutValues,
+    aboutMilestones,
+    growthTelemetry,
+    uptimeSlaTelemetry,
+    careerPerks,
+    privacyPolicySections,
+    termsOfServiceSections,
+  };
+}
 
 function stripUndefined<T>(input: T): T {
   if (Array.isArray(input)) {
@@ -167,6 +321,17 @@ export function normalizeWhatsappDigits(raw: string): string {
   return digits || DEFAULT_SITE_SETTINGS.whatsappNumber;
 }
 
+export interface CollectionLoadState {
+  settings: boolean;
+  products: boolean;
+  services: boolean;
+  projects: boolean;
+  team: boolean;
+  communities: boolean;
+  careers: boolean;
+  faqs: boolean;
+}
+
 interface SiteContentContextValue {
   // Public live data
   settings: SiteSettings;
@@ -182,6 +347,8 @@ interface SiteContentContextValue {
   careers: CareerOpening[];
   faqs: FaqItem[];
   cloudSynced: boolean;
+  isInitialLoading: boolean;
+  collectionLoaded: CollectionLoadState;
   cloudCounts: {
     settings: boolean;
     products: number;
@@ -258,6 +425,16 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
   const [cloudSyncing, setCloudSyncing] = useState(false);
   const [publicCloudLoaded, setPublicCloudLoaded] = useState(false);
+  const [collectionLoaded, setCollectionLoaded] = useState<CollectionLoadState>({
+    settings: false,
+    products: false,
+    services: false,
+    projects: false,
+    team: false,
+    communities: false,
+    careers: false,
+    faqs: false,
+  });
   const autoSyncedRef = useRef(false);
 
   // Auth listener
@@ -384,29 +561,49 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   // Public Firestore collection listeners
   useEffect(() => {
     const unsubs: (() => void)[] = [];
+    const markLoaded = (key: keyof CollectionLoadState) => {
+      setCollectionLoaded((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+    };
+
+    const fallbackTimer = window.setTimeout(() => {
+      setCollectionLoaded({
+        settings: true,
+        products: true,
+        services: true,
+        projects: true,
+        team: true,
+        communities: true,
+        careers: true,
+        faqs: true,
+      });
+    }, 1200);
 
     unsubs.push(
       onSnapshot(
         doc(db, 'site_settings', 'global'),
         (snap) => {
           setPublicCloudLoaded(true);
+          markLoaded('settings');
           if (snap.exists()) {
-            const data = snap.data() as SiteSettings;
+            const data = snap.data() as Partial<SiteSettings>;
+            const extended = sanitizeExtendedSettingsArrays(data);
             setCloudSettings({
-              brandName: data.brandName,
-              legalName: data.legalName,
-              domain: data.domain,
-              email: data.email,
-              phone: data.phone,
-              whatsappNumber: data.whatsappNumber,
-              whatsappDefaultMessage: data.whatsappDefaultMessage,
-              location: data.location,
-              regions: data.regions,
+              brandName: data.brandName || DEFAULT_SITE_SETTINGS.brandName,
+              legalName: data.legalName || DEFAULT_SITE_SETTINGS.legalName,
+              domain: data.domain || DEFAULT_SITE_SETTINGS.domain,
+              email: data.email || DEFAULT_SITE_SETTINGS.email,
+              phone: data.phone || DEFAULT_SITE_SETTINGS.phone,
+              whatsappNumber: data.whatsappNumber || DEFAULT_SITE_SETTINGS.whatsappNumber,
+              whatsappDefaultMessage:
+                data.whatsappDefaultMessage || DEFAULT_SITE_SETTINGS.whatsappDefaultMessage,
+              location: data.location || DEFAULT_SITE_SETTINGS.location,
+              regions: data.regions || DEFAULT_SITE_SETTINGS.regions,
               founded:
-                data.founded === '2019' || data.founded === '2022'
+                data.founded === '2019' || data.founded === '2022' || !data.founded
                   ? '2021'
                   : data.founded,
-              availability: data.availability,
+              availability: data.availability || DEFAULT_SITE_SETTINGS.availability,
+              ...extended,
             });
           } else {
             setCloudSettings(null);
@@ -414,12 +611,14 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
         },
         (err) => {
           setPublicCloudLoaded(true);
+          markLoaded('settings');
           console.warn('site_settings read fallback active:', err);
         }
       )
     );
 
     const subscribeSortedCollection = <T extends object>(
+      key: keyof CollectionLoadState,
       colName: string,
       setter: (items: T[]) => void
     ) => {
@@ -434,21 +633,26 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
               .sort((a, b) => (a.data.sortOrder ?? 999) - (b.data.sortOrder ?? 999))
               .map((item) => item.data as T);
             setter(rows);
+            markLoaded(key);
           },
-          (err) => console.warn(`${colName} read fallback active:`, err)
+          (err) => {
+            markLoaded(key);
+            console.warn(`${colName} read fallback active:`, err);
+          }
         )
       );
     };
 
-    subscribeSortedCollection<SamitechProduct>('site_products', setCloudProducts);
-    subscribeSortedCollection<ServiceDetail>('site_services', setCloudServices);
-    subscribeSortedCollection<ShowcaseProject>('site_projects', setCloudProjects);
-    subscribeSortedCollection<TeamMember>('site_team', setCloudTeam);
-    subscribeSortedCollection<SamitechCommunity>('site_communities', setCloudCommunities);
-    subscribeSortedCollection<CareerOpening>('site_careers', setCloudCareers);
-    subscribeSortedCollection<FaqItem>('site_faqs', setCloudFaqs);
+    subscribeSortedCollection<SamitechProduct>('products', 'site_products', setCloudProducts);
+    subscribeSortedCollection<ServiceDetail>('services', 'site_services', setCloudServices);
+    subscribeSortedCollection<ShowcaseProject>('projects', 'site_projects', setCloudProjects);
+    subscribeSortedCollection<TeamMember>('team', 'site_team', setCloudTeam);
+    subscribeSortedCollection<SamitechCommunity>('communities', 'site_communities', setCloudCommunities);
+    subscribeSortedCollection<CareerOpening>('careers', 'site_careers', setCloudCareers);
+    subscribeSortedCollection<FaqItem>('faqs', 'site_faqs', setCloudFaqs);
 
     return () => {
+      window.clearTimeout(fallbackTimer);
       unsubs.forEach((fn) => fn());
     };
   }, []);
@@ -566,6 +770,7 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
       throw new Error('WhatsApp number must contain at least 8 digits.');
     }
     try {
+      const extended = sanitizeExtendedSettingsArrays(next);
       const payload = stripUndefined({
         brandName: (next.brandName.trim() || DEFAULT_SITE_SETTINGS.brandName).slice(0, 80),
         legalName: (next.legalName.trim() || DEFAULT_SITE_SETTINGS.legalName).slice(0, 120),
@@ -582,6 +787,7 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
         availability: (
           next.availability.trim() || DEFAULT_SITE_SETTINGS.availability
         ).slice(0, 80),
+        ...extended,
         updatedAt: serverTimestamp(),
       });
       await setDoc(doc(db, 'site_settings', 'global'), payload);
@@ -944,6 +1150,7 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
         if (overwrite || !cloudSettings) {
           const baseSettings = cloudSettings ?? DEFAULT_SITE_SETTINGS;
           const foundedSafe = baseSettings.founded.trim();
+          const extended = sanitizeExtendedSettingsArrays(baseSettings);
           await writeDocTracked('site_settings', 'global', {
             brandName: (baseSettings.brandName.trim() || DEFAULT_SITE_SETTINGS.brandName).slice(0, 80),
             legalName: (baseSettings.legalName.trim() || DEFAULT_SITE_SETTINGS.legalName).slice(0, 120),
@@ -961,6 +1168,7 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
             availability: (
               baseSettings.availability.trim() || DEFAULT_SITE_SETTINGS.availability
             ).slice(0, 80),
+            ...extended,
             updatedAt: serverTimestamp(),
           });
           written++;
@@ -1307,6 +1515,10 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   }, [authReady, isAdmin, publicCloudLoaded, cloudSettings, cloudProducts.length, syncAllToCloud]);
 
   const cloudSynced = Boolean(cloudSettings);
+  const isInitialLoading = useMemo(
+    () => !Object.values(collectionLoaded).every(Boolean),
+    [collectionLoaded]
+  );
   const cloudCounts = useMemo(
     () => ({
       settings: Boolean(cloudSettings),
@@ -1344,6 +1556,8 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
     careers,
     faqs,
     cloudSynced,
+    isInitialLoading,
+    collectionLoaded,
     cloudCounts,
     getProductById,
     getServiceBySlug,

@@ -18,6 +18,7 @@ export interface ServiceLayoutProps {
   relatedStudy: CaseStudy;
   onOpenContact: (defaultCategory?: string) => void;
   onOpenCaseStudy: (study: CaseStudy) => void;
+  onOpenTrackingIntake?: (category?: 'smartphones' | 'laptops' | 'vehicles' | 'iot') => void;
 }
 
 const TECH_ACCENT_MAP: Record<string, string> = {

@@ -16,7 +16,7 @@ export const firebaseProjectMeta = {
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-function withTimeout<T>(promise: Promise<T>, ms = 4500): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms = 15000): Promise<T> {
   return Promise.race([
     promise,
     new Promise<never>((_, reject) =>
@@ -25,22 +25,43 @@ function withTimeout<T>(promise: Promise<T>, ms = 4500): Promise<T> {
   ]);
 }
 
-export async function uploadFileToCloudStorage(
+export interface StorageUploadResult {
+  url: string | null;
+  error?: string;
+}
+
+export async function uploadDocumentToCloudStorage(
   file: File,
-  folder = 'samitech-media'
-): Promise<string | null> {
+  folder = 'uploads'
+): Promise<StorageUploadResult> {
   try {
     const safeName = file.name
       .toLowerCase()
       .replace(/[^a-z0-9._-]+/g, '-')
       .slice(0, 80);
     const storageRef = ref(storage, `${folder}/${Date.now()}-${safeName}`);
-    await withTimeout(uploadBytes(storageRef, file, { contentType: file.type || 'image/webp' }));
-    return await withTimeout(getDownloadURL(storageRef));
+    await withTimeout(
+      uploadBytes(storageRef, file, {
+        contentType: file.type || 'application/octet-stream',
+      }),
+      15000
+    );
+    const url = await withTimeout(getDownloadURL(storageRef), 15000);
+    return { url };
   } catch (err) {
-    console.warn('Cloud Storage file upload fallback:', err);
-    return null;
+    const message =
+      err instanceof Error ? err.message : 'Cloud Storage upload blocked or timed out.';
+    console.warn('Cloud Storage upload notice:', message);
+    return { url: null, error: message };
   }
+}
+
+export async function uploadFileToCloudStorage(
+  file: File,
+  folder = 'samitech-media'
+): Promise<string | null> {
+  const result = await uploadDocumentToCloudStorage(file, folder);
+  return result.url;
 }
 
 export async function uploadJsonSnapshotToStorage(
@@ -53,9 +74,10 @@ export async function uploadJsonSnapshotToStorage(
     await withTimeout(
       uploadString(storageRef, jsonString, 'raw', {
         contentType: 'application/json',
-      })
+      }),
+      15000
     );
-    return await withTimeout(getDownloadURL(storageRef));
+    return await withTimeout(getDownloadURL(storageRef), 15000);
   } catch (err) {
     console.warn('Cloud Storage snapshot fallback:', err);
     return null;

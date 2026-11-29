@@ -1,0 +1,65 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Public CMS media assets (admin-uploaded product, service, team, project photos)
+    match /samitech-media/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email.lower() == 'chediland266@gmail.com'
+          || request.auth.token.email.lower() == 'samitech237@gmail.com'
+        )
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Applicant CV uploads (PDF/DOC/DOCX up to 5 MB)
+    match /career-applications/{allPaths=**} {
+      allow read: if request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email.lower() == 'chediland266@gmail.com'
+          || request.auth.token.email.lower() == 'samitech237@gmail.com'
+        );
+      allow write: if request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType in [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ];
+    }
+
+    // Authorized Equipment Tracking ownership proofs (receipts, packaging photos, PDFs up to 8 MB)
+    match /tracking-proofs/{allPaths=**} {
+      allow read: if request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email.lower() == 'chediland266@gmail.com'
+          || request.auth.token.email.lower() == 'samitech237@gmail.com'
+        );
+      allow write: if request.resource.size < 8 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('image/.*')
+          || request.resource.contentType == 'application/pdf'
+        );
+    }
+
+    // Admin JSON snapshots and archives
+    match /backups/{allPaths=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email.lower() == 'chediland266@gmail.com'
+          || request.auth.token.email.lower() == 'samitech237@gmail.com'
+        )
+        && request.resource.size < 15 * 1024 * 1024;
+    }
+
+    // Default deny for everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

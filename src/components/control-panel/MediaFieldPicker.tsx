@@ -5,7 +5,7 @@ import {
   SAMITECH_MEDIA_LIBRARY,
   type MediaAssetPreset,
 } from '../../lib/mediaAssets';
-import { uploadFileToCloudStorage } from '../../lib/firebase';
+import { uploadDocumentToCloudStorage } from '../../lib/firebase';
 import { ResilientImage } from '../ResilientImage';
 
 interface MediaFieldPickerProps {
@@ -36,6 +36,7 @@ export function MediaFieldPicker({
     useState<'All' | MediaAssetPreset['category']>('All');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [storageNotice, setStorageNotice] = useState<string | null>(null);
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -43,15 +44,19 @@ export function MediaFieldPicker({
     if (!file) return;
 
     setUploadError(null);
+    setStorageNotice(null);
     setUploading(true);
     try {
-      const cloudUrl = await uploadFileToCloudStorage(file, 'samitech-media');
-      if (cloudUrl) {
-        onChange(cloudUrl);
+      const result = await uploadDocumentToCloudStorage(file, 'samitech-media');
+      if (result.url) {
+        onChange(result.url);
         return;
       }
       const dataUrl = await compressImageFileToDataUrl(file);
       onChange(dataUrl);
+      setStorageNotice(
+        'Cloud Storage bucket rules/CORS are not active yet — using a compressed inline image (under 350 KB) so Firestore stays fast.'
+      );
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Failed to process image file.');
     } finally {
@@ -133,6 +138,11 @@ export function MediaFieldPicker({
 
           {uploadError && (
             <p className="text-[11px] font-medium text-[#DC2626]">{uploadError}</p>
+          )}
+          {storageNotice && !uploadError && (
+            <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+              {storageNotice}
+            </p>
           )}
         </div>
       </div>

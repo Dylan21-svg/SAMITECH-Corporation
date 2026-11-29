@@ -107,7 +107,11 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'brandName', 'legalName', 'domain', 'email', 'phone',
           'whatsappNumber', 'whatsappDefaultMessage', 'location',
-          'regions', 'founded', 'availability', 'updatedAt'
+          'regions', 'founded', 'availability',
+          'aboutKpis', 'aboutValues', 'aboutMilestones',
+          'growthTelemetry', 'uptimeSlaTelemetry', 'careerPerks',
+          'privacyPolicySections', 'termsOfServiceSections',
+          'updatedAt'
         ])
         && isStr(data.brandName, 1, 80)
         && isStr(data.legalName, 1, 120)
@@ -121,6 +125,14 @@ service cloud.firestore {
         && isStr(data.regions, 1, 140)
         && isStr(data.founded, 4, 20)
         && isStr(data.availability, 1, 80)
+        && (!('aboutKpis' in data) || isMapList(data.aboutKpis, 6))
+        && (!('aboutValues' in data) || isMapList(data.aboutValues, 6))
+        && (!('aboutMilestones' in data) || isMapList(data.aboutMilestones, 10))
+        && (!('growthTelemetry' in data) || isMapList(data.growthTelemetry, 12))
+        && (!('uptimeSlaTelemetry' in data) || isMapList(data.uptimeSlaTelemetry, 10))
+        && (!('careerPerks' in data) || isMapList(data.careerPerks, 8))
+        && (!('privacyPolicySections' in data) || isMapList(data.privacyPolicySections, 12))
+        && (!('termsOfServiceSections' in data) || isMapList(data.termsOfServiceSections, 12))
         && data.updatedAt == request.time;
     }
 
@@ -442,12 +454,20 @@ service cloud.firestore {
         && incoming().diff(existing()).addedKeys().hasOnly([
           'brandName', 'legalName', 'domain', 'email', 'phone',
           'whatsappNumber', 'whatsappDefaultMessage', 'location',
-          'regions', 'founded', 'availability', 'updatedAt'
+          'regions', 'founded', 'availability',
+          'aboutKpis', 'aboutValues', 'aboutMilestones',
+          'growthTelemetry', 'uptimeSlaTelemetry', 'careerPerks',
+          'privacyPolicySections', 'termsOfServiceSections',
+          'updatedAt'
         ])
         && incoming().diff(existing()).changedKeys().hasOnly([
           'brandName', 'legalName', 'domain', 'email', 'phone',
           'whatsappNumber', 'whatsappDefaultMessage', 'location',
-          'regions', 'founded', 'availability', 'updatedAt'
+          'regions', 'founded', 'availability',
+          'aboutKpis', 'aboutValues', 'aboutMilestones',
+          'growthTelemetry', 'uptimeSlaTelemetry', 'careerPerks',
+          'privacyPolicySections', 'termsOfServiceSections',
+          'updatedAt'
         ]);
       allow delete: if false;
     }

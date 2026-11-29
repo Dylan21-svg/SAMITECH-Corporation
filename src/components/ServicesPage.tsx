@@ -11,6 +11,7 @@ import {
 } from '../data/servicesCatalog';
 import { useSiteContent } from '../context/SiteContentContext';
 import { Reveal } from './MotionPrimitives';
+import { ServicesPageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 import { ServiceGridIcon } from './ShowcaseIcons';
 
@@ -25,8 +26,12 @@ export function ServicesPage({
   onOpenContact,
   onOpenStory,
 }: ServicesPageProps) {
-  const { services } = useSiteContent();
+  const { services, collectionLoaded } = useSiteContent();
   const [activeGroup, setActiveGroup] = useState<'all' | ServiceGroup>('all');
+
+  if (!collectionLoaded.services) {
+    return <ServicesPageSkeleton />;
+  }
 
   const filteredServices =
     activeGroup === 'all'

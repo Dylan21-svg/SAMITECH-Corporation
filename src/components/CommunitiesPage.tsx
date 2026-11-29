@@ -14,6 +14,7 @@ import {
 } from '../data/communitiesData';
 import { useSiteContent } from '../context/SiteContentContext';
 import { Reveal } from './MotionPrimitives';
+import { CommunitiesPageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 
 interface CommunitiesPageProps {
@@ -35,8 +36,12 @@ export function CommunitiesPage({
   onOpenContact,
   onNavigateCareers,
 }: CommunitiesPageProps) {
-  const { communities } = useSiteContent();
+  const { communities, collectionLoaded } = useSiteContent();
   const [activeFilter, setActiveFilter] = useState<'all' | 'websites' | 'whatsapp'>('all');
+
+  if (!collectionLoaded.communities) {
+    return <CommunitiesPageSkeleton />;
+  }
 
   const filteredCommunities = communities.filter((item) => {
     if (activeFilter === 'websites') return item.platform === 'website';

@@ -678,14 +678,28 @@ export function TrackingSupportLayout({
   relatedStudy,
   onOpenContact,
   onOpenCaseStudy,
+  onOpenTrackingIntake,
 }: ServiceLayoutProps) {
   const { settings, buildWhatsAppUrl } = useSiteContent();
-  const tiers = [
-    { icon: Cpu, name: 'IoT & Tracker Devices', note: 'Authorized telemetry recovery' },
-    { icon: Smartphone, name: 'Smartphones & Tablets', note: 'Receipt or IMEI box verified' },
-    { icon: Laptop, name: 'Laptops & Workstations', note: 'Corporate & personal devices' },
-    { icon: Car, name: 'Vehicles & Fleet Assets', note: 'Includes law enforcement liaison' },
+  const tiers: {
+    id: 'iot' | 'smartphones' | 'laptops' | 'vehicles';
+    icon: typeof Cpu;
+    name: string;
+    note: string;
+  }[] = [
+    { id: 'iot', icon: Cpu, name: 'IoT & Tracker Devices', note: 'Authorized telemetry recovery' },
+    { id: 'smartphones', icon: Smartphone, name: 'Smartphones & Tablets', note: 'Receipt or IMEI box verified' },
+    { id: 'laptops', icon: Laptop, name: 'Laptops & Workstations', note: 'Corporate & personal devices' },
+    { id: 'vehicles', icon: Car, name: 'Vehicles & Fleet Assets', note: 'Includes law enforcement liaison' },
   ];
+
+  const handleLaunchTracking = (category?: 'iot' | 'smartphones' | 'laptops' | 'vehicles') => {
+    if (onOpenTrackingIntake) {
+      onOpenTrackingIntake(category);
+    } else {
+      onOpenContact(service.contactCategory);
+    }
+  };
 
   return (
     <div className="bg-white text-[#07133B] overflow-x-clip">
@@ -714,7 +728,7 @@ export function TrackingSupportLayout({
               <div className="pt-1 flex flex-wrap items-center gap-3.5">
                 <button
                   type="button"
-                  onClick={() => onOpenContact(service.contactCategory)}
+                  onClick={() => handleLaunchTracking('smartphones')}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-bold shadow-md transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <span>Open Tracking Case</span>
@@ -806,7 +820,7 @@ export function TrackingSupportLayout({
                   </div>
                   <button
                     type="button"
-                    onClick={() => onOpenContact(service.contactCategory)}
+                    onClick={() => handleLaunchTracking(tier.id)}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#07133B] hover:text-[#0F766E] cursor-pointer"
                   >
                     <span>Initiate Intake</span>
@@ -872,11 +886,11 @@ export function TrackingSupportLayout({
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => onOpenContact(service.contactCategory)}
+              onClick={() => handleLaunchTracking('smartphones')}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-teal-50 text-[#07133B] text-sm font-extrabold shadow-lg transition-colors whitespace-nowrap cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4 text-[#0F766E]" aria-hidden="true" />
-              <span>Contact Operations Desk</span>
+              <span>Start Verification Intake</span>
             </button>
           </div>
         </div>

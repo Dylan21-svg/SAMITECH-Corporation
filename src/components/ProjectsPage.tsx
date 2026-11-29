@@ -17,6 +17,7 @@ import {
 import { useSiteContent } from '../context/SiteContentContext';
 import type { CaseStudy } from '../data/samitechData';
 import { Reveal } from './MotionPrimitives';
+import { ProjectsPageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 import { ServiceImpactCharts } from './ServiceImpactCharts';
 import { ProjectGoldTrophyIcon } from './ShowcaseIcons';
@@ -48,9 +49,13 @@ export function ProjectsPage({
   onSelectProject,
   onOpenContact,
 }: ProjectsPageProps) {
-  const { projects } = useSiteContent();
+  const { projects, collectionLoaded } = useSiteContent();
   const [activeFilter, setActiveFilter] = useState<ProjectFilterId>('all');
   const [showMoreFilters, setShowMoreFilters] = useState(false);
+
+  if (!collectionLoaded.projects || !collectionLoaded.settings) {
+    return <ProjectsPageSkeleton />;
+  }
 
   const visibleProjects: ShowcaseProject[] =
     activeFilter === 'all'

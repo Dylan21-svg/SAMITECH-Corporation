@@ -16,6 +16,7 @@ import { CONTACT_PAGE_MEDIA } from '../data/projectsData';
 import { SERVICE_CATEGORY_OPTIONS } from '../data/samitechData';
 import { useSiteContent } from '../context/SiteContentContext';
 import { Reveal } from './MotionPrimitives';
+import { ContactPageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 import { MapMarkerPinIcon } from './ShowcaseIcons';
 import { WhatsAppBrandIcon } from './WhatsAppFloatingButton';
@@ -36,7 +37,7 @@ type ContactFormErrors = Partial<Record<keyof ContactFormState, string>>;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ContactPage({ onNavigateHome }: ContactPageProps) {
-  const { settings, services, buildWhatsAppUrl } = useSiteContent();
+  const { settings, services, collectionLoaded, buildWhatsAppUrl } = useSiteContent();
   const subjectOptions = Array.from(
     new Set([
       'General Inquiry',
@@ -52,6 +53,10 @@ export function ContactPage({ onNavigateHome }: ContactPageProps) {
   });
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [submitted, setSubmitted] = useState(false);
+
+  if (!collectionLoaded.settings || !collectionLoaded.services) {
+    return <ContactPageSkeleton />;
+  }
 
   const scrollToForm = () => {
     const el = document.getElementById('contact-message-card');

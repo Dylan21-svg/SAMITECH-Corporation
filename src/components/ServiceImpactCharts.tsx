@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Activity, Server } from 'lucide-react';
 import {
   Area,
@@ -13,94 +13,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import type {
+  GrowthTelemetryPoint,
+  UptimeDepartmentPoint,
+} from '../data/samitechData';
+import { useSiteContent } from '../context/SiteContentContext';
 
 type ImpactViewMode = 'split' | 'growth' | 'uptime';
-
-interface GrowthPoint {
-  period: string;
-  deployments: number;
-  managedNodes: number;
-  note: string;
-}
-
-interface UptimeDepartmentPoint {
-  department: string;
-  shortLabel: string;
-  uptime: number;
-  responseSla: string;
-  color: string;
-}
-
-const INFRASTRUCTURE_GROWTH_DATA: GrowthPoint[] = [
-  {
-    period: '2021',
-    deployments: 14,
-    managedNodes: 38,
-    note: 'Founding web platforms & initial campus networks',
-  },
-  {
-    period: '2023',
-    deployments: 31,
-    managedNodes: 96,
-    note: 'Multi-site LAN/WAN & MikroTik rollouts across Cameroon',
-  },
-  {
-    period: '2024',
-    deployments: 56,
-    managedNodes: 195,
-    note: 'Cloud infrastructure, Starlink links & retail SaaS',
-  },
-  {
-    period: '2025',
-    deployments: 84,
-    managedNodes: 318,
-    note: 'CampusPro, VELORA Store & enterprise VPN mesh',
-  },
-  {
-    period: '2026',
-    deployments: 108,
-    managedNodes: 440,
-    note: 'Sylvester AI, Mail Console & managed NOC operations',
-  },
-];
-
-const DEPARTMENT_UPTIME_DATA: UptimeDepartmentPoint[] = [
-  {
-    department: 'Cloud & DevOps',
-    shortLabel: 'Cloud',
-    uptime: 99.96,
-    responseSla: '< 10 min failover',
-    color: '#002BFF',
-  },
-  {
-    department: 'Network & Starlink',
-    shortLabel: 'Networks',
-    uptime: 99.95,
-    responseSla: 'Dual-WAN routing',
-    color: '#0EA5E9',
-  },
-  {
-    department: 'Cybersecurity & CCTV',
-    shortLabel: 'Security',
-    uptime: 99.94,
-    responseSla: '24/7 perimeter watch',
-    color: '#0F766E',
-  },
-  {
-    department: 'Software & SaaS',
-    shortLabel: 'Software',
-    uptime: 99.92,
-    responseSla: 'Zero-downtime CI/CD',
-    color: '#1D4ED8',
-  },
-  {
-    department: 'IT Maintenance SLA',
-    shortLabel: 'Support',
-    uptime: 99.88,
-    responseSla: 'Same-day dispatch',
-    color: '#475569',
-  },
-];
 
 interface CustomTooltipPayloadItem<T> {
   name?: string;
@@ -116,7 +35,7 @@ interface CustomTooltipProps<T> {
   label?: string | number;
 }
 
-function GrowthTooltip({ active, payload, label }: CustomTooltipProps<GrowthPoint>) {
+function GrowthTooltip({ active, payload, label }: CustomTooltipProps<GrowthTelemetryPoint>) {
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload;
 
@@ -162,7 +81,44 @@ function UptimeTooltip({ active, payload }: CustomTooltipProps<UptimeDepartmentP
 }
 
 export function ServiceImpactCharts() {
+  const { settings } = useSiteContent();
   const [viewMode, setViewMode] = useState<ImpactViewMode>('split');
+
+  const growthData = settings.growthTelemetry;
+  const uptimeData = settings.uptimeSlaTelemetry;
+
+  const summary = useMemo(() => {
+    const firstGrowth = growthData[0];
+    const lastGrowth = growthData[growthData.length - 1];
+    const firstNodes = Math.max(1, firstGrowth?.managedNodes ?? 1);
+    const latestNodes = lastGrowth?.managedNodes ?? 440;
+    const latestDeployments = lastGrowth?.deployments ?? 108;
+    const multiplier = (latestNodes / firstNodes).toFixed(1);
+
+    const avgUptime =
+      uptimeData.length > 0
+        ? uptimeData.reduce((acc, row) => acc + row.uptime, 0) / uptimeData.length
+        : 99.94;
+
+    const peakRow =
+      uptimeData.length > 0
+        ? uptimeData.reduce((best, cur) => (cur.uptime > best.uptime ? cur : best), uptimeData[0])
+        : null;
+
+    return {
+      periodSpan:
+        firstGrowth && lastGrowth
+          ? `${firstGrowth.period}–${lastGrowth.period}`
+          : '2021–2026',
+      latestNodes,
+      latestDeployments,
+      multiplier,
+      avgUptime: avgUptime.toFixed(2),
+      peakLabel: peakRow
+        ? `${peakRow.uptime.toFixed(2)}% ${peakRow.shortLabel}`
+        : '99.96% Cloud',
+    };
+  }, [growthData, uptimeData]);
 
   const showGrowth = viewMode === 'split' || viewMode === 'growth';
   const showUptime = viewMode === 'split' || viewMode === 'uptime';
@@ -175,9 +131,13 @@ export function ServiceImpactCharts() {
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#002BFF]">
             <span>Service Impact Analytics</span>
             <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums text-[#07133B]">99.94% Avg. Uptime</span>
+            <span className="font-mono tabular-nums text-[#07133B]">
+              {summary.avgUptime}% Avg. Uptime
+            </span>
             <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums text-[#07133B]">440+ Active Nodes</span>
+            <span className="font-mono tabular-nums text-[#07133B]">
+              {summary.latestNodes}+ Active Nodes
+            </span>
           </div>
           <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#07133B]">
             Infrastructure Growth &amp; Reliability Telemetry
@@ -231,7 +191,7 @@ export function ServiceImpactCharts() {
                 <div className="flex items-center gap-2">
                   <Server className="w-4 h-4 text-[#002BFF]" strokeWidth={1.85} aria-hidden="true" />
                   <h4 className="text-sm sm:text-base font-bold text-[#07133B]">
-                    Client Infrastructure Expansion (2021–2026)
+                    Client Infrastructure Expansion ({summary.periodSpan})
                   </h4>
                 </div>
                 <p className="text-xs text-slate-500">
@@ -240,7 +200,7 @@ export function ServiceImpactCharts() {
               </div>
               <div className="text-right shrink-0">
                 <div className="font-mono tabular-nums text-base sm:text-lg font-extrabold text-[#002BFF] leading-none">
-                  +11.5x
+                  +{summary.multiplier}x
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5">Node Growth</div>
               </div>
@@ -249,7 +209,7 @@ export function ServiceImpactCharts() {
             <div className="w-full min-w-0 h-[250px] sm:h-[270px]">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <AreaChart
-                  data={INFRASTRUCTURE_GROWTH_DATA}
+                  data={growthData}
                   margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
                 >
                   <defs>
@@ -303,11 +263,11 @@ export function ServiceImpactCharts() {
               <div className="flex items-center gap-4">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#002BFF]" aria-hidden="true" />
-                  <span>Managed Nodes (440)</span>
+                  <span>Managed Nodes ({summary.latestNodes})</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#0EA5E9]" aria-hidden="true" />
-                  <span>Delivered Systems (108)</span>
+                  <span>Delivered Systems ({summary.latestDeployments})</span>
                 </span>
               </div>
               <span className="text-slate-400">Hover chart for annual milestones</span>
@@ -340,7 +300,7 @@ export function ServiceImpactCharts() {
             <div className="w-full min-w-0 h-[250px] sm:h-[270px]">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <BarChart
-                  data={DEPARTMENT_UPTIME_DATA}
+                  data={uptimeData}
                   margin={{ top: 10, right: 12, left: -4, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -377,7 +337,7 @@ export function ServiceImpactCharts() {
                     }}
                   />
                   <Bar dataKey="uptime" name="Measured Uptime" radius={[6, 6, 0, 0]} maxBarSize={44}>
-                    {DEPARTMENT_UPTIME_DATA.map((entry) => (
+                    {uptimeData.map((entry) => (
                       <Cell key={entry.department} fill={entry.color} />
                     ))}
                   </Bar>
@@ -393,7 +353,7 @@ export function ServiceImpactCharts() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#002BFF]" aria-hidden="true" />
-                  <span>Peak: 99.96% Cloud</span>
+                  <span>Peak: {summary.peakLabel}</span>
                 </span>
               </div>
               <span className="text-slate-400">Hover bars for SLA response detail</span>

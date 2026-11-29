@@ -238,6 +238,7 @@ export function ControlPanelPage({
 
   // Settings local draft
   const [settingsDraft, setSettingsDraft] = useState<SiteSettings>(settings);
+  const [settingsSubTab, setSettingsSubTab] = useState<'contact' | 'about' | 'telemetry' | 'legal'>('contact');
   const [savingSettings, setSavingSettings] = useState(false);
 
   // Admin invite draft
@@ -1998,7 +1999,7 @@ export function ControlPanelPage({
           )}
 
           {/* ---------------------------------------------------------------- */}
-          {/* CONTACT, WHATSAPP & BRAND SETTINGS                               */}
+          {/* CONTACT, WHATSAPP, ABOUT, TELEMETRY & LEGAL SETTINGS             */}
           {/* ---------------------------------------------------------------- */}
           {activeTab === 'settings' && (
             <form
@@ -2021,7 +2022,7 @@ export function ControlPanelPage({
                   await saveSettings(settingsDraft);
                   showToast(
                     'success',
-                    'Global contact, phone & WhatsApp settings updated across the live site.'
+                    'Site settings, About copy, Telemetry & Legal disclosures updated live.'
                   );
                 } catch (err) {
                   showToast(
@@ -2032,159 +2033,666 @@ export function ControlPanelPage({
                   setSavingSettings(false);
                 }
               }}
-              className="max-w-3xl rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-5"
+              className="max-w-4xl space-y-5"
             >
-              <div className="space-y-1 pb-4 border-b border-slate-100">
-                <h2 className="text-base font-bold text-[#07133B]">
-                  Global Contact, WhatsApp &amp; Company Identity
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Changes here immediately update the floating WhatsApp widget, product order
-                  links, navbar drawer, contact page, and site footer.
-                </p>
+              {/* Sub-Tab Selector */}
+              <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-xs">
+                {(
+                  [
+                    { id: 'contact', label: 'Contact & Identity' },
+                    { id: 'about', label: 'About KPIs & Story' },
+                    { id: 'telemetry', label: 'Charts & Career Perks' },
+                    { id: 'legal', label: 'Privacy & Terms Pages' },
+                  ] as const
+                ).map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setSettingsSubTab(sub.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                      settingsSubTab === sub.id
+                        ? 'bg-[#07133B] text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-[#F2F6FF] hover:text-[#07133B]'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">
-                    WhatsApp Order Digits (Country Code + Number)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsDraft.whatsappNumber}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, whatsappNumber: e.target.value })
-                    }
-                    placeholder="237695200361"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-mono text-sm tabular-nums"
-                  />
-                  <p className="text-[11px] text-slate-500">
-                    Live Target:{' '}
-                    <a
-                      href={buildWhatsAppUrl()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#16A34A] font-semibold hover:underline"
-                    >
-                      https://wa.me/{normalizeWhatsappDigits(settingsDraft.whatsappNumber)}
-                    </a>
-                  </p>
-                </div>
+              {settingsSubTab === 'contact' && (
+                <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-5">
+                  <div className="space-y-1 pb-4 border-b border-slate-100">
+                    <h2 className="text-base font-bold text-[#07133B]">
+                      Global Contact, WhatsApp &amp; Company Identity
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Changes here immediately update the floating WhatsApp widget, product order
+                      links, navbar drawer, contact page, and site footer.
+                    </p>
+                  </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">
-                    Public Display Phone
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsDraft.phone}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, phone: e.target.value })
-                    }
-                    placeholder="+237 6 95 20 03 61"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-mono text-sm tabular-nums"
-                  />
-                </div>
-              </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">
+                        WhatsApp Order Digits (Country Code + Number)
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsDraft.whatsappNumber}
+                        onChange={(e) =>
+                          setSettingsDraft({ ...settingsDraft, whatsappNumber: e.target.value })
+                        }
+                        placeholder="237695200361"
+                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-mono text-sm tabular-nums"
+                      />
+                      <p className="text-[11px] text-slate-500">
+                        Live Target:{' '}
+                        <a
+                          href={buildWhatsAppUrl()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#16A34A] font-semibold hover:underline"
+                        >
+                          https://wa.me/{normalizeWhatsappDigits(settingsDraft.whatsappNumber)}
+                        </a>
+                      </p>
+                    </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700">
-                  Default WhatsApp Floating Chat Message
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={settingsDraft.whatsappDefaultMessage}
-                  onChange={(e) =>
-                    setSettingsDraft({
-                      ...settingsDraft,
-                      whatsappDefaultMessage: e.target.value,
-                    })
-                  }
-                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
-                />
-              </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">
+                        Public Display Phone
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsDraft.phone}
+                        onChange={(e) =>
+                          setSettingsDraft({ ...settingsDraft, phone: e.target.value })
+                        }
+                        placeholder="+237 6 95 20 03 61"
+                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-mono text-sm tabular-nums"
+                      />
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">Support Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={settingsDraft.email}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, email: e.target.value })
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">Availability Badge</label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsDraft.availability}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, availability: e.target.value })
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
-                  />
-                </div>
-              </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Default WhatsApp Floating Chat Message
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={settingsDraft.whatsappDefaultMessage}
+                      onChange={(e) =>
+                        setSettingsDraft({
+                          ...settingsDraft,
+                          whatsappDefaultMessage: e.target.value,
+                        })
+                      }
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">Legal Brand Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsDraft.legalName}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, legalName: e.target.value })
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Support Email</label>
+                      <input
+                        type="email"
+                        required
+                        value={settingsDraft.email}
+                        onChange={(e) =>
+                          setSettingsDraft({ ...settingsDraft, email: e.target.value })
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Availability Badge</label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsDraft.availability}
+                        onChange={(e) =>
+                          setSettingsDraft({ ...settingsDraft, availability: e.target.value })
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Founded Year</label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsDraft.founded}
+                        onChange={(e) =>
+                          setSettingsDraft({ ...settingsDraft, founded: e.target.value })
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-mono text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Legal Brand Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsDraft.legalName}
+                        onChange={(e) =>
+                          setSettingsDraft({ ...settingsDraft, legalName: e.target.value })
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Primary Location</label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsDraft.location}
+                        onChange={(e) =>
+                          setSettingsDraft({ ...settingsDraft, location: e.target.value })
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Domain</label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsDraft.domain}
+                        onChange={(e) =>
+                          setSettingsDraft({ ...settingsDraft, domain: e.target.value })
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">Primary Location</label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsDraft.location}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, location: e.target.value })
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
-                  />
+              )}
+
+              {settingsSubTab === 'about' && (
+                <div className="space-y-5">
+                  {/* About Hero KPIs */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">About Page KPI Strip</h2>
+                      <p className="text-xs text-slate-500">
+                        4 headline stat blocks displayed beneath the About hero banner.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {settingsDraft.aboutKpis.map((kpi, idx) => (
+                        <div key={kpi.id || idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                          <div className="text-[11px] font-bold text-[#003BFF] uppercase">
+                            KPI #{idx + 1} ({kpi.id})
+                          </div>
+                          <input
+                            type="text"
+                            value={kpi.topLabel}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.aboutKpis];
+                              next[idx] = { ...kpi, topLabel: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, aboutKpis: next });
+                            }}
+                            placeholder="Top Label"
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
+                          />
+                          <input
+                            type="text"
+                            value={kpi.bottomLabel}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.aboutKpis];
+                              next[idx] = { ...kpi, bottomLabel: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, aboutKpis: next });
+                            }}
+                            placeholder="Bottom Label"
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* About Core Values */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">About Core Values</h2>
+                      <p className="text-xs text-slate-500">
+                        Three foundational commitments displayed on the dark About Values band.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {settingsDraft.aboutValues.map((val, idx) => (
+                        <div key={val.id || idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                          <input
+                            type="text"
+                            value={val.title}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.aboutValues];
+                              next[idx] = { ...val, title: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, aboutValues: next });
+                            }}
+                            placeholder="Value Title"
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                          />
+                          <textarea
+                            rows={2}
+                            value={val.description}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.aboutValues];
+                              next[idx] = { ...val, description: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, aboutValues: next });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* About Milestones */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                      <div>
+                        <h2 className="text-base font-bold text-[#07133B]">Company Growth Milestones</h2>
+                        <p className="text-xs text-slate-500">Timeline cards rendered on the About page.</p>
+                      </div>
+                      {settingsDraft.aboutMilestones.length < 10 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSettingsDraft({
+                              ...settingsDraft,
+                              aboutMilestones: [
+                                ...settingsDraft.aboutMilestones,
+                                { year: '2026', title: 'New Milestone', detail: 'Milestone description...' },
+                              ],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EEF3FF] text-[#003BFF] text-xs font-bold cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-3">
+                      {settingsDraft.aboutMilestones.map((ms, idx) => (
+                        <div key={`ms-${idx}`} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={ms.year}
+                              onChange={(e) => {
+                                const next = [...settingsDraft.aboutMilestones];
+                                next[idx] = { ...ms, year: e.target.value };
+                                setSettingsDraft({ ...settingsDraft, aboutMilestones: next });
+                              }}
+                              placeholder="Year"
+                              className="w-28 h-9 px-3 rounded-lg border border-slate-200 bg-white font-mono text-xs font-bold"
+                            />
+                            <input
+                              type="text"
+                              value={ms.title}
+                              onChange={(e) => {
+                                const next = [...settingsDraft.aboutMilestones];
+                                next[idx] = { ...ms, title: e.target.value };
+                                setSettingsDraft({ ...settingsDraft, aboutMilestones: next });
+                              }}
+                              placeholder="Milestone Title"
+                              className="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                            />
+                            {settingsDraft.aboutMilestones.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSettingsDraft({
+                                    ...settingsDraft,
+                                    aboutMilestones: settingsDraft.aboutMilestones.filter((_, i) => i !== idx),
+                                  })
+                                }
+                                aria-label="Remove milestone"
+                                className="p-2 text-slate-400 hover:text-[#DC2626] cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={ms.detail}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.aboutMilestones];
+                              next[idx] = { ...ms, detail: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, aboutMilestones: next });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">Domain</label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsDraft.domain}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, domain: e.target.value })
-                    }
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm"
-                  />
+              )}
+
+              {settingsSubTab === 'telemetry' && (
+                <div className="space-y-5">
+                  {/* Growth Telemetry */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                      <div>
+                        <h2 className="text-base font-bold text-[#07133B]">
+                          Infrastructure Growth Chart Data
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Powers the cumulative Managed Nodes &amp; Delivered Systems area chart.
+                        </p>
+                      </div>
+                      {settingsDraft.growthTelemetry.length < 12 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSettingsDraft({
+                              ...settingsDraft,
+                              growthTelemetry: [
+                                ...settingsDraft.growthTelemetry,
+                                { period: '2027', deployments: 120, managedNodes: 500, note: 'Regional expansion' },
+                              ],
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EEF3FF] text-[#003BFF] text-xs font-bold cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Year</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-2.5">
+                      {settingsDraft.growthTelemetry.map((pt, idx) => (
+                        <div key={`gt-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+                          <input
+                            type="text"
+                            value={pt.period}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.growthTelemetry];
+                              next[idx] = { ...pt, period: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, growthTelemetry: next });
+                            }}
+                            placeholder="Year"
+                            className="sm:col-span-2 h-8 px-2.5 rounded-lg border border-slate-200 bg-white font-mono text-xs font-bold"
+                          />
+                          <input
+                            type="number"
+                            value={pt.managedNodes}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.growthTelemetry];
+                              next[idx] = { ...pt, managedNodes: Number(e.target.value) || 0 };
+                              setSettingsDraft({ ...settingsDraft, growthTelemetry: next });
+                            }}
+                            placeholder="Nodes"
+                            className="sm:col-span-2 h-8 px-2.5 rounded-lg border border-slate-200 bg-white font-mono text-xs"
+                          />
+                          <input
+                            type="number"
+                            value={pt.deployments}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.growthTelemetry];
+                              next[idx] = { ...pt, deployments: Number(e.target.value) || 0 };
+                              setSettingsDraft({ ...settingsDraft, growthTelemetry: next });
+                            }}
+                            placeholder="Deploys"
+                            className="sm:col-span-2 h-8 px-2.5 rounded-lg border border-slate-200 bg-white font-mono text-xs"
+                          />
+                          <input
+                            type="text"
+                            value={pt.note}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.growthTelemetry];
+                              next[idx] = { ...pt, note: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, growthTelemetry: next });
+                            }}
+                            placeholder="Tooltip milestone note"
+                            className="sm:col-span-5 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                          <button
+                            type="button"
+                            disabled={settingsDraft.growthTelemetry.length <= 2}
+                            onClick={() =>
+                              setSettingsDraft({
+                                ...settingsDraft,
+                                growthTelemetry: settingsDraft.growthTelemetry.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="sm:col-span-1 p-1.5 text-slate-400 hover:text-[#DC2626] disabled:opacity-30 cursor-pointer justify-self-end"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Division Uptime SLA */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">
+                        Division Uptime SLA Bars (%)
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Measured uptime percentages rendered across the reliability bar chart.
+                      </p>
+                    </div>
+                    <div className="space-y-2.5">
+                      {settingsDraft.uptimeSlaTelemetry.map((row, idx) => (
+                        <div key={`up-${idx}`} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+                          <input
+                            type="text"
+                            value={row.department}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.uptimeSlaTelemetry];
+                              next[idx] = { ...row, department: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, uptimeSlaTelemetry: next });
+                            }}
+                            placeholder="Division Name"
+                            className="sm:col-span-4 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
+                          />
+                          <input
+                            type="text"
+                            value={row.shortLabel}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.uptimeSlaTelemetry];
+                              next[idx] = { ...row, shortLabel: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, uptimeSlaTelemetry: next });
+                            }}
+                            placeholder="Axis Label"
+                            className="sm:col-span-2 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="95"
+                            max="100"
+                            value={row.uptime}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.uptimeSlaTelemetry];
+                              next[idx] = { ...row, uptime: Number(e.target.value) || 99.9 };
+                              setSettingsDraft({ ...settingsDraft, uptimeSlaTelemetry: next });
+                            }}
+                            className="sm:col-span-2 h-8 px-2.5 rounded-lg border border-slate-200 bg-white font-mono text-xs font-bold"
+                          />
+                          <input
+                            type="text"
+                            value={row.responseSla}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.uptimeSlaTelemetry];
+                              next[idx] = { ...row, responseSla: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, uptimeSlaTelemetry: next });
+                            }}
+                            placeholder="SLA Detail"
+                            className="sm:col-span-4 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Career Perks */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">Careers Page Perks (Why Work With Us)</h2>
+                      <p className="text-xs text-slate-500">4 highlight cards displayed on the Careers page.</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {settingsDraft.careerPerks.map((perk, idx) => (
+                        <div key={perk.id || idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                          <input
+                            type="text"
+                            value={perk.title}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.careerPerks];
+                              next[idx] = { ...perk, title: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, careerPerks: next });
+                            }}
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                          />
+                          <textarea
+                            rows={2}
+                            value={perk.description}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.careerPerks];
+                              next[idx] = { ...perk, description: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, careerPerks: next });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {settingsSubTab === 'legal' && (
+                <div className="space-y-5">
+                  {/* Privacy Policy Sections */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">Privacy Policy Sections (/privacy)</h2>
+                      <p className="text-xs text-slate-500">
+                        Covers lead inquiries, CV uploads, equipment ownership verification docs, and data retention. Enter one bullet item per line.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {settingsDraft.privacyPolicySections.map((sec, idx) => (
+                        <div key={sec.id || idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                          <input
+                            type="text"
+                            value={sec.title}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.privacyPolicySections];
+                              next[idx] = { ...sec, title: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, privacyPolicySections: next });
+                            }}
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                          />
+                          <textarea
+                            rows={2}
+                            value={sec.summary}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.privacyPolicySections];
+                              next[idx] = { ...sec, summary: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, privacyPolicySections: next });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                          <textarea
+                            rows={3}
+                            value={sec.bullets.join('\n')}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.privacyPolicySections];
+                              next[idx] = {
+                                ...sec,
+                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                              };
+                              setSettingsDraft({ ...settingsDraft, privacyPolicySections: next });
+                            }}
+                            placeholder="One bullet point per line..."
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-mono"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Terms of Service Sections */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">Terms of Service Sections (/terms)</h2>
+                      <p className="text-xs text-slate-500">
+                        Covers engineering agreements, Authorized Equipment Tracking rules, and MTN Mobile Money refund conditions. Enter one bullet item per line.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {settingsDraft.termsOfServiceSections.map((sec, idx) => (
+                        <div key={sec.id || idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                          <input
+                            type="text"
+                            value={sec.title}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.termsOfServiceSections];
+                              next[idx] = { ...sec, title: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, termsOfServiceSections: next });
+                            }}
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                          />
+                          <textarea
+                            rows={2}
+                            value={sec.summary}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.termsOfServiceSections];
+                              next[idx] = { ...sec, summary: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, termsOfServiceSections: next });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                          <textarea
+                            rows={3}
+                            value={sec.bullets.join('\n')}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.termsOfServiceSections];
+                              next[idx] = {
+                                ...sec,
+                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                              };
+                              setSettingsDraft({ ...settingsDraft, termsOfServiceSections: next });
+                            }}
+                            placeholder="One bullet point per line..."
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-mono"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#0044FF] to-[#0077FF] text-white text-xs font-semibold shadow-[0_6px_16px_rgba(0,68,255,0.28)] cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#0044FF] to-[#0077FF] text-white text-xs font-semibold shadow-[0_6px_16px_rgba(0,68,255,0.28)] cursor-pointer disabled:opacity-60"
                 >
                   {savingSettings ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <CheckCircle2 className="w-4 h-4" />
                   )}
-                  <span>{savingSettings ? 'Saving...' : 'Save Contact Settings'}</span>
+                  <span>{savingSettings ? 'Saving All Settings...' : 'Save Live Settings'}</span>
                 </button>
               </div>
             </form>
@@ -2563,7 +3071,7 @@ export function ControlPanelPage({
               </p>
               <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
                 <a
-                  href={`#/products/${previewProduct.id}`}
+                  href={`/products/${previewProduct.id}`}
                   onClick={() => setPreviewProduct(null)}
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0044FF] hover:underline"
                 >

@@ -58,7 +58,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 type="button"
                 onClick={() => {
                   this.setState({ hasError: false, message: '' });
-                  window.location.hash = '#home';
+                  window.history.replaceState(null, '', '/');
                   window.location.reload();
                 }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#003BFF] hover:bg-[#0028B8] text-white text-sm font-semibold transition-colors cursor-pointer"

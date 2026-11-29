@@ -24,12 +24,17 @@ import { ServiceDetailPage } from './components/ServiceDetailPage';
 import { TeamPage } from './components/TeamPage';
 import { TeamMemberProfilePage } from './components/TeamMemberProfilePage';
 import { ControlPanelPage } from './components/control-panel/ControlPanelPage';
+import { LegalPage } from './components/LegalPage';
 import { Navbar, type AppPage } from './components/Navbar';
 import { Reveal, SAMITECH_EASE } from './components/MotionPrimitives';
 import { ResilientImage } from './components/ResilientImage';
 import { CaseStudyModal } from './components/CaseStudyModal';
 import { ContactModal } from './components/ContactModal';
 import { StoryModal } from './components/StoryModal';
+import {
+  TrackingIntakeModal,
+  type TrackingDeviceCategory,
+} from './components/TrackingIntakeModal';
 import { BackToTopButton } from './components/BackToTopButton';
 import {
   WhatsAppBrandIcon,
@@ -98,16 +103,96 @@ interface RouteResolution {
   productId: string | null;
 }
 
+const CANONICAL_SITE_ORIGIN = 'https://samitech237.com';
+
+function toAbsoluteOgImage(src?: string): string {
+  const fallback = `${CANONICAL_SITE_ORIGIN}/assets/aistudio/Samitech_Corporation_Logo_7401e1c3.png`;
+  if (!src) return fallback;
+  if (src.startsWith('http://') || src.startsWith('https://')) return src;
+  if (src.startsWith('data:')) return fallback;
+  return `${CANONICAL_SITE_ORIGIN}${src.startsWith('/') ? src : `/${src}`}`;
+}
+
+function upsertMetaTag(
+  selector: string,
+  attrs: Record<string, string>,
+  content: string,
+) {
+  if (typeof document === 'undefined') return;
+  let el = document.head.querySelector(selector) as HTMLMetaElement | null;
+  if (!el) {
+    el = document.createElement('meta');
+    Object.entries(attrs).forEach(([k, v]) => el?.setAttribute(k, v));
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertCanonicalLink(href: string) {
+  if (typeof document === 'undefined') return;
+  let el = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'canonical');
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
+function getCanonicalPathForRoute(route: RouteResolution): string {
+  switch (route.page) {
+    case 'control-panel':
+      return '/control-panel';
+    case 'about':
+      return '/about';
+    case 'team':
+      return '/team';
+    case 'team-member':
+      return route.memberSlug ? `/team/${route.memberSlug}` : '/team';
+    case 'projects':
+      return '/projects';
+    case 'contact':
+      return '/contact';
+    case 'careers':
+      return '/careers';
+    case 'communities':
+      return '/communities';
+    case 'products':
+      return '/products';
+    case 'product-detail':
+      return route.productId ? `/products/${route.productId}` : '/products';
+    case 'services':
+      return '/services';
+    case 'service-detail':
+      return route.serviceSlug ? `/services/${route.serviceSlug}` : '/services';
+    case 'privacy':
+      return '/privacy';
+    case 'terms':
+      return '/terms';
+    default:
+      return '/';
+  }
+}
+
 function resolveRouteFromLocation(): RouteResolution {
   if (typeof window === 'undefined') {
     return { page: 'home', serviceSlug: null, memberSlug: null, productId: null };
   }
   const hash = window.location.hash.toLowerCase();
   const path = window.location.pathname.toLowerCase();
-  const combined = hash.startsWith('#/') ? hash.slice(1) : path;
+  const rawCombined = hash.startsWith('#/') ? hash.slice(1) : path;
+  const combined = rawCombined.length > 1 ? rawCombined.replace(/\/+$/, '') : rawCombined;
 
   if (combined === '/control-panel' || hash === '#/control-panel') {
     return { page: 'control-panel', serviceSlug: null, memberSlug: null, productId: null };
+  }
+
+  if (combined === '/privacy' || hash === '#/privacy') {
+    return { page: 'privacy', serviceSlug: null, memberSlug: null, productId: null };
+  }
+
+  if (combined === '/terms' || hash === '#/terms') {
+    return { page: 'terms', serviceSlug: null, memberSlug: null, productId: null };
   }
 
   if (combined === '/about' || hash === '#/about') {
@@ -189,7 +274,10 @@ export default function App() {
   const [selectedCaseStudy, setSelectedCaseStudy] = useState<CaseStudy | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isStoryOpen, setIsStoryOpen] = useState(false);
-  const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
+  const [trackingIntakeState, setTrackingIntakeState] = useState<{
+    isOpen: boolean;
+    category?: TrackingDeviceCategory;
+  }>({ isOpen: false });
   const [contactCategory, setContactCategory] = useState<string | undefined>(undefined);
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
 
@@ -200,8 +288,27 @@ export default function App() {
 
   useEffect(() => {
     const syncRouteFromLocation = () => {
-      setRouteState(resolveRouteFromLocation());
+      const next = resolveRouteFromLocation();
+      setRouteState(next);
+      if (window.location.hash.startsWith('#/')) {
+        window.history.replaceState(null, '', getCanonicalPathForRoute(next));
+      }
     };
+
+    if (window.location.hash.startsWith('#/')) {
+      const initial = resolveRouteFromLocation();
+      window.history.replaceState(null, '', getCanonicalPathForRoute(initial));
+    } else if (
+      window.location.pathname === '/' &&
+      window.location.hash &&
+      window.location.hash !== '#home'
+    ) {
+      const sectionId = window.location.hash.slice(1);
+      window.setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 160);
+    }
 
     window.addEventListener('hashchange', syncRouteFromLocation);
     window.addEventListener('popstate', syncRouteFromLocation);
@@ -211,21 +318,133 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const brand = settings.brandName || 'SAMITECH Corporation';
+    const canonicalPath = getCanonicalPathForRoute(routeState);
+    const canonicalUrl = `${CANONICAL_SITE_ORIGIN}${canonicalPath === '/' ? '/' : canonicalPath}`;
+
+    let title = `${brand} · Software, Networking & Cybersecurity | Cameroon`;
+    let description =
+      'SAMITECH Corporation (samitech237.com) — founded in 2021 in Cameroon. Software Development, Enterprise Networking, Cybersecurity, Data & AI, and Authorized Equipment Tracking.';
+    let ogImage = toAbsoluteOgImage();
+
+    if (activePage === 'about') {
+      title = `About Us (Since 2021) | ${brand}`;
+      description = `Learn how ${brand} grew from Cameroon in ${settings.founded || '2021'} into a remote-first engineering partner delivering software, infrastructure, and cybersecurity.`;
+      ogImage = toAbsoluteOgImage('/assets/about-hero-bg.webp');
+    } else if (activePage === 'team') {
+      title = `Meet the Engineering Team | ${brand}`;
+      description = `Explore ${brand} founders, software architects, network engineers, and cybersecurity specialists.`;
+    } else if (activePage === 'team-member') {
+      const member = getTeamMemberBySlug(selectedMemberSlug || '') ?? teamMembers[0];
+      if (member) {
+        title = `${member.name} — ${member.role} | ${brand}`;
+        description = member.heroTagline || member.bio || description;
+        ogImage = toAbsoluteOgImage(member.image);
+      }
+    } else if (activePage === 'services') {
+      title = `Engineering Services & Security Solutions | ${brand}`;
+      description = `Custom web/mobile software, MikroTik/Starlink enterprise networks, cybersecurity audits, dedicated teams, and 24/7 support from ${brand}.`;
+    } else if (activePage === 'service-detail') {
+      const service = getServiceBySlug(selectedServiceSlug || '') ?? services[0];
+      if (service) {
+        title = `${service.title} | ${brand}`;
+        description = service.shortDesc || service.heroDescription || description;
+        ogImage = toAbsoluteOgImage(service.image);
+      }
+    } else if (activePage === 'products') {
+      title = `Enterprise Hardware & Connectivity Kits | ${brand}`;
+      description = `Starlink hardware kits, MikroTik hotspot boxes, CCTV security packs, and pre-configured workstations supplied and installed across Cameroon by ${brand}.`;
+    } else if (activePage === 'product-detail') {
+      const product = getProductById(selectedProductId || '') ?? products[0];
+      if (product) {
+        title = `${product.name} (${product.priceAmount}) | ${brand}`;
+        description = product.shortDesc || product.longDescription || description;
+        ogImage = toAbsoluteOgImage(product.image);
+      }
+    } else if (activePage === 'projects') {
+      title = `Featured Case Studies & Deployments | ${brand}`;
+      description = `Inspect verified software, networking, cybersecurity, and equipment tracking deployments built by ${brand}.`;
+    } else if (activePage === 'communities') {
+      title = `Developer & Tech Communities | ${brand}`;
+      description = `Join SAMITECH engineering groups, tech portals, and live announcement channels across Cameroon.`;
+    } else if (activePage === 'careers') {
+      title = `Careers & Engineering Internships | ${brand}`;
+      description = `Apply for software, networking, and cybersecurity roles or structured engineering internships at ${brand}.`;
+    } else if (activePage === 'contact') {
+      title = `Contact Our Engineering Desk | ${brand}`;
+      description = `Reach ${brand} in Buea / Douala via ${settings.phone}, ${settings.email}, or WhatsApp for rapid technical consultations.`;
+    } else if (activePage === 'privacy') {
+      title = `Privacy Policy & Data Protection | ${brand}`;
+      description = `Read ${brand} data collection, resume & ownership-receipt retention, and privacy disclosures.`;
+    } else if (activePage === 'terms') {
+      title = `Terms of Service & Tracking Compliance | ${brand}`;
+      description = `Review ${brand} engineering engagements, Authorized Equipment Tracking proof mandates, and MTN Mobile Money refund terms.`;
+    } else if (activePage === 'control-panel') {
+      title = `Control Panel | ${brand}`;
+      description = `Administrative content and telemetry management portal for ${brand}.`;
+    }
+
+    document.title = title;
+    upsertCanonicalLink(canonicalUrl);
+    upsertMetaTag('meta[name="description"]', { name: 'description' }, description);
+    upsertMetaTag('meta[property="og:title"]', { property: 'og:title' }, title);
+    upsertMetaTag('meta[property="og:description"]', { property: 'og:description' }, description);
+    upsertMetaTag('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl);
+    upsertMetaTag('meta[property="og:image"]', { property: 'og:image' }, ogImage);
+    upsertMetaTag('meta[name="twitter:title"]', { name: 'twitter:title' }, title);
+    upsertMetaTag('meta[name="twitter:description"]', { name: 'twitter:description' }, description);
+    upsertMetaTag('meta[name="twitter:image"]', { name: 'twitter:image' }, ogImage);
+  }, [
+    activePage,
+    getProductById,
+    getServiceBySlug,
+    getTeamMemberBySlug,
+    products,
+    routeState,
+    selectedMemberSlug,
+    selectedProductId,
+    selectedServiceSlug,
+    services,
+    settings.brandName,
+    settings.email,
+    settings.founded,
+    settings.phone,
+    teamMembers,
+  ]);
+
   const handleNavigate = (page: AppPage, target?: string) => {
+    const pushCleanPath = (nextPath: string) => {
+      const currentFull = `${window.location.pathname}${window.location.hash}`;
+      if (currentFull !== nextPath) {
+        window.history.pushState(null, '', nextPath);
+      }
+    };
+
     if (page === 'control-panel') {
       setRouteState({ page: 'control-panel', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/control-panel') {
-        window.history.pushState(null, '', '#/control-panel');
-      }
+      pushCleanPath('/control-panel');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (page === 'privacy') {
+      setRouteState({ page: 'privacy', serviceSlug: null, memberSlug: null, productId: null });
+      pushCleanPath('/privacy');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (page === 'terms') {
+      setRouteState({ page: 'terms', serviceSlug: null, memberSlug: null, productId: null });
+      pushCleanPath('/terms');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (page === 'about') {
       setRouteState({ page: 'about', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/about') {
-        window.history.pushState(null, '', '#/about');
-      }
+      pushCleanPath('/about');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -234,55 +453,42 @@ export default function App() {
       const validMember = target ? getTeamMemberBySlug(target) : teamMembers[0];
       const slug = validMember ? validMember.id : teamMembers[0]?.id ?? '';
       setRouteState({ page: 'team-member', serviceSlug: null, memberSlug: slug, productId: null });
-      const nextHash = `#/team/${slug}`;
-      if (window.location.hash !== nextHash) {
-        window.history.pushState(null, '', nextHash);
-      }
+      pushCleanPath(`/team/${slug}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (page === 'team') {
       setRouteState({ page: 'team', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/team') {
-        window.history.pushState(null, '', '#/team');
-      }
+      pushCleanPath('/team');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (page === 'projects') {
       setRouteState({ page: 'projects', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/projects') {
-        window.history.pushState(null, '', '#/projects');
-      }
+      pushCleanPath('/projects');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (page === 'contact') {
       setRouteState({ page: 'contact', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/contact') {
-        window.history.pushState(null, '', '#/contact');
-      }
+      pushCleanPath('/contact');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (page === 'careers') {
       setRouteState({ page: 'careers', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/careers') {
-        window.history.pushState(null, '', '#/careers');
-      }
+      pushCleanPath('/careers');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (page === 'communities') {
       setRouteState({ page: 'communities', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/communities') {
-        window.history.pushState(null, '', '#/communities');
-      }
+      pushCleanPath('/communities');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -291,28 +497,21 @@ export default function App() {
       const validProduct = target ? getProductById(target) : products[0];
       const pid = validProduct ? validProduct.id : products[0]?.id ?? '';
       setRouteState({ page: 'product-detail', serviceSlug: null, memberSlug: null, productId: pid });
-      const nextHash = `#/products/${pid}`;
-      if (window.location.hash !== nextHash) {
-        window.history.pushState(null, '', nextHash);
-      }
+      pushCleanPath(`/products/${pid}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (page === 'products') {
       setRouteState({ page: 'products', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/products') {
-        window.history.pushState(null, '', '#/products');
-      }
+      pushCleanPath('/products');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (page === 'services') {
       setRouteState({ page: 'services', serviceSlug: null, memberSlug: null, productId: null });
-      if (window.location.hash !== '#/services') {
-        window.history.pushState(null, '', '#/services');
-      }
+      pushCleanPath('/services');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -321,19 +520,14 @@ export default function App() {
       const validService = target ? getServiceBySlug(target) : services[0];
       const slug = validService ? validService.slug : services[0]?.slug ?? '';
       setRouteState({ page: 'service-detail', serviceSlug: slug, memberSlug: null, productId: null });
-      const nextHash = `#/services/${slug}`;
-      if (window.location.hash !== nextHash) {
-        window.history.pushState(null, '', nextHash);
-      }
+      pushCleanPath(`/services/${slug}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     setRouteState({ page: 'home', serviceSlug: null, memberSlug: null, productId: null });
-    const targetHash = target ? `#${target}` : '#home';
-    if (window.location.hash !== targetHash) {
-      window.history.pushState(null, '', targetHash);
-    }
+    const nextHomePath = target ? `/#${target}` : '/';
+    pushCleanPath(nextHomePath);
 
     if (target) {
       window.setTimeout(() => {
@@ -474,6 +668,7 @@ export default function App() {
                 <CareersPage
                   onOpenContact={handleOpenContact}
                   onNavigateTeam={() => handleNavigate('team')}
+                  onOpenLegal={(doc) => handleNavigate(doc)}
                 />
               </motion.div>
             ) : activePage === 'communities' ? (
@@ -547,6 +742,24 @@ export default function App() {
                   onSelectService={(slug) => handleNavigate('service-detail', slug)}
                   onOpenContact={handleOpenContact}
                   onOpenCaseStudy={(study) => setSelectedCaseStudy(study)}
+                  onOpenTrackingIntake={(category) =>
+                    setTrackingIntakeState({ isOpen: true, category })
+                  }
+                />
+              </motion.div>
+            ) : activePage === 'privacy' || activePage === 'terms' ? (
+              <motion.div
+                key={`legal-${activePage}`}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.22, ease: SAMITECH_EASE }}
+              >
+                <LegalPage
+                  docType={activePage}
+                  onSwitchDoc={(doc) => handleNavigate(doc)}
+                  onBackHome={() => handleNavigate('home')}
+                  onOpenContact={() => handleOpenContact()}
                 />
               </motion.div>
             ) : (
@@ -1473,14 +1686,14 @@ export default function App() {
                 <div className="flex items-center gap-4 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setLegalDoc('privacy')}
+                    onClick={() => handleNavigate('privacy')}
                     className="hover:text-white transition-colors cursor-pointer"
                   >
                     Privacy Policy
                   </button>
                   <button
                     type="button"
-                    onClick={() => setLegalDoc('terms')}
+                    onClick={() => handleNavigate('terms')}
                     className="hover:text-white transition-colors cursor-pointer"
                   >
                     Terms of Service
@@ -1513,48 +1726,15 @@ export default function App() {
           onGetInTouch={() => handleOpenContact()}
         />
 
-        <AnimatePresence>
-          {legalDoc && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18, ease: SAMITECH_EASE }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="legal-modal-title"
-              onClick={() => setLegalDoc(null)}
-            >
-              <motion.div
-                initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.2, ease: SAMITECH_EASE }}
-                className="w-full max-w-lg bg-white rounded-2xl p-6 sm:p-8 shadow-2xl space-y-4 border border-slate-200"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <h3 id="legal-modal-title" className="text-xl font-bold text-[#07133B]">
-                  {legalDoc === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  {legalDoc === 'privacy'
-                    ? 'SAMITECH Corporation (samitech237.com) collects contact inquiry details solely to respond to software, networking, cybersecurity, and internship requests. We never sell or share client information with third parties.'
-                    : 'All software engineering, network infrastructure, and cybersecurity engagements follow written project scope agreements. Authorized Equipment Tracking strictly requires verified proof of ownership (receipt or box); false reporting is prohibited.'}
-                </p>
-                <div className="pt-2 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setLegalDoc(null)}
-                    className="px-5 py-2 text-sm font-semibold text-white rounded-full bg-[#07133B] hover:bg-[#002BFF] transition-colors cursor-pointer"
-                  >
-                    Close
-                  </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <TrackingIntakeModal
+          isOpen={trackingIntakeState.isOpen}
+          defaultCategory={trackingIntakeState.category}
+          onClose={() => setTrackingIntakeState({ isOpen: false })}
+          onOpenLegal={(doc) => {
+            setTrackingIntakeState({ isOpen: false });
+            handleNavigate(doc);
+          }}
+        />
       </div>
     </MotionConfig>
   );

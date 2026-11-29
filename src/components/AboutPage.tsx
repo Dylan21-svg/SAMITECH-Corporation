@@ -14,10 +14,9 @@ import {
 import {
   ABOUT_HERO_MEDIA,
   ABOUT_MEDIA,
-  ABOUT_PAGE_MILESTONES,
-  ABOUT_PAGE_VALUES,
 } from '../data/samitechData';
 import { useSiteContent } from '../context/SiteContentContext';
+import { AboutPageSkeleton } from './PageSkeletons';
 
 interface AboutPageProps {
   onNavigateServices: () => void;
@@ -50,33 +49,6 @@ const ABOUT_HERO_HIGHLIGHTS = [
   },
 ];
 
-const ABOUT_KPI_STRIP = [
-  {
-    id: 'founded',
-    topLabel: 'Founded',
-    bottomLabel: '2021',
-    emphasizeBottom: true,
-  },
-  {
-    id: 'empowered',
-    topLabel: '10K+',
-    bottomLabel: 'People Empowered',
-    emphasizeBottom: false,
-  },
-  {
-    id: 'global-vision',
-    topLabel: 'Global Vision',
-    bottomLabel: 'Africa & Beyond',
-    emphasizeBottom: false,
-  },
-  {
-    id: 'excellence',
-    topLabel: 'Excellence',
-    bottomLabel: 'in Everything We Do',
-    emphasizeBottom: false,
-  },
-];
-
 export function AboutPage({
   onNavigateServices,
   onNavigateProjects,
@@ -84,7 +56,16 @@ export function AboutPage({
   onSelectTeamMember,
   onOpenContact,
 }: AboutPageProps) {
-  const { teamMembers } = useSiteContent();
+  const { teamMembers, settings, collectionLoaded } = useSiteContent();
+
+  if (!collectionLoaded.settings || !collectionLoaded.team) {
+    return <AboutPageSkeleton />;
+  }
+
+  const foundedYear = settings.founded || '2021';
+  const kpiStrip = settings.aboutKpis;
+  const valuesList = settings.aboutValues;
+  const milestonesList = settings.aboutMilestones;
 
   const scrollToStoryDetails = () => {
     const el = document.getElementById('about-story-details');
@@ -175,7 +156,7 @@ export function AboutPage({
                   businesses through technology, and shaping a smarter, more connected Africa.
                 </p>
                 <p className="text-sm lg:text-[15.5px] font-medium text-slate-800 leading-relaxed">
-                  Since our founding in 2021, we have been at the forefront of hardware, web &amp;
+                  Since our founding in {foundedYear}, we have been at the forefront of hardware, web &amp;
                   mobile development, cybersecurity, AI systems, and digital skills, with a vision to
                   bridge the digital divide in Africa.
                 </p>
@@ -241,7 +222,7 @@ export function AboutPage({
           >
             <div className="bg-[#061233] text-white rounded-2xl border border-white/15 shadow-[0_18px_40px_rgba(4,11,41,0.28)] px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-0 sm:divide-x sm:divide-[#3B82F6]/35">
-                {ABOUT_KPI_STRIP.map((stat) => (
+                {kpiStrip.map((stat) => (
                   <div
                     key={stat.id}
                     className="flex items-center sm:justify-center gap-3 sm:px-3 lg:px-5 min-w-0"
@@ -427,7 +408,7 @@ export function AboutPage({
                 </Reveal>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-7 lg:gap-12">
-                  {ABOUT_PAGE_VALUES.map((pillar, index) => (
+                  {valuesList.map((pillar, index) => (
                     <Reveal
                       key={pillar.id}
                       direction="left"
@@ -552,7 +533,7 @@ export function AboutPage({
           >
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#07133B] text-balance">
               Our Journey Since{' '}
-              <span className="text-[#002BFF]">2021</span>
+              <span className="text-[#002BFF]">{foundedYear}</span>
             </h2>
             <p className="text-sm lg:text-base text-slate-600 leading-relaxed">
               From a focused engineering collective in Cameroon to powering 100+ digital deliveries
@@ -561,7 +542,7 @@ export function AboutPage({
           </Reveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-            {ABOUT_PAGE_MILESTONES.map((milestone, index) => (
+            {milestonesList.map((milestone, index) => (
               <Reveal
                 key={milestone.year}
                 direction="bottom"

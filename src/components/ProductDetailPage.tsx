@@ -32,6 +32,7 @@ import {
 } from '../data/productsData';
 import { useSiteContent } from '../context/SiteContentContext';
 import { SAMITECH_EASE } from './MotionPrimitives';
+import { ProductDetailPageSkeleton } from './PageSkeletons';
 import { ResilientImage } from './ResilientImage';
 import { CategoryTabIcon, WhatsAppCircleIcon } from './ProductsIcons';
 
@@ -83,7 +84,7 @@ export function ProductDetailPage({
   onNavigateHome,
   onOpenContact,
 }: ProductDetailPageProps) {
-  const { products, buildProductWhatsAppUrl } = useSiteContent();
+  const { products, collectionLoaded, buildProductWhatsAppUrl } = useSiteContent();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [includeInstallation, setIncludeInstallation] = useState(true);
@@ -156,6 +157,10 @@ export function ProductDetailPage({
     { id: 'box', label: "What's in the Box" },
     { id: 'faq', label: 'FAQ' },
   ];
+
+  if (!collectionLoaded.products) {
+    return <ProductDetailPageSkeleton />;
+  }
 
   return (
     <div className="min-h-screen bg-[#EEF3FA] text-[#07133B] pt-16 sm:pt-20 lg:pt-24 pb-12 sm:pb-16 overflow-x-clip">

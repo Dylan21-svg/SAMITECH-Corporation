@@ -334,7 +334,81 @@ export const ABOUT_HERO_MEDIA = {
   height: 893,
 };
 
-export const ABOUT_PAGE_VALUES = [
+export interface AboutKpiItem {
+  id: string;
+  topLabel: string;
+  bottomLabel: string;
+  emphasizeBottom: boolean;
+}
+
+export interface AboutValueItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface AboutMilestoneItem {
+  year: string;
+  title: string;
+  detail: string;
+}
+
+export interface GrowthTelemetryPoint {
+  period: string;
+  deployments: number;
+  managedNodes: number;
+  note: string;
+}
+
+export interface UptimeDepartmentPoint {
+  department: string;
+  shortLabel: string;
+  uptime: number;
+  responseSla: string;
+  color: string;
+}
+
+export interface CareerPerkItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface LegalPolicySection {
+  id: string;
+  title: string;
+  summary: string;
+  bullets: string[];
+}
+
+export const DEFAULT_ABOUT_KPI_STRIP: AboutKpiItem[] = [
+  {
+    id: 'founded',
+    topLabel: 'Founded',
+    bottomLabel: '2021',
+    emphasizeBottom: true,
+  },
+  {
+    id: 'empowered',
+    topLabel: '10K+',
+    bottomLabel: 'People Empowered',
+    emphasizeBottom: false,
+  },
+  {
+    id: 'global-vision',
+    topLabel: 'Global Vision',
+    bottomLabel: 'Africa & Beyond',
+    emphasizeBottom: false,
+  },
+  {
+    id: 'excellence',
+    topLabel: 'Excellence',
+    bottomLabel: 'in Everything We Do',
+    emphasizeBottom: false,
+  },
+];
+
+export const ABOUT_PAGE_VALUES: AboutValueItem[] = [
   {
     id: 'youth-driven-engineering',
     title: 'Youth Driven Engineering',
@@ -355,7 +429,7 @@ export const ABOUT_PAGE_VALUES = [
   },
 ];
 
-export const ABOUT_PAGE_MILESTONES = [
+export const ABOUT_PAGE_MILESTONES: AboutMilestoneItem[] = [
   {
     year: '2021',
     title: 'Founded in Cameroon',
@@ -375,5 +449,193 @@ export const ABOUT_PAGE_MILESTONES = [
     year: '2025 to 2026',
     title: '10K+ Empowered & AI Systems',
     detail: 'Crossed 100+ delivered solutions and 10,000+ empowered community members while scaling modern AI, software, and mentorship tracks.',
+  },
+];
+
+export const DEFAULT_GROWTH_TELEMETRY: GrowthTelemetryPoint[] = [
+  {
+    period: '2021',
+    deployments: 14,
+    managedNodes: 38,
+    note: 'Founding web platforms & initial campus networks',
+  },
+  {
+    period: '2023',
+    deployments: 31,
+    managedNodes: 96,
+    note: 'Multi-site LAN/WAN & MikroTik rollouts across Cameroon',
+  },
+  {
+    period: '2024',
+    deployments: 56,
+    managedNodes: 195,
+    note: 'Cloud infrastructure, Starlink links & retail SaaS',
+  },
+  {
+    period: '2025',
+    deployments: 84,
+    managedNodes: 318,
+    note: 'CampusPro, VELORA Store & enterprise VPN mesh',
+  },
+  {
+    period: '2026',
+    deployments: 108,
+    managedNodes: 440,
+    note: 'Sylvester AI, Mail Console & managed NOC operations',
+  },
+];
+
+export const DEFAULT_UPTIME_TELEMETRY: UptimeDepartmentPoint[] = [
+  {
+    department: 'Cloud & DevOps',
+    shortLabel: 'Cloud',
+    uptime: 99.96,
+    responseSla: '< 10 min failover',
+    color: '#002BFF',
+  },
+  {
+    department: 'Network & Starlink',
+    shortLabel: 'Networks',
+    uptime: 99.95,
+    responseSla: 'Dual-WAN routing',
+    color: '#0EA5E9',
+  },
+  {
+    department: 'Cybersecurity & CCTV',
+    shortLabel: 'Security',
+    uptime: 99.94,
+    responseSla: '24/7 perimeter watch',
+    color: '#0F766E',
+  },
+  {
+    department: 'Software & SaaS',
+    shortLabel: 'Software',
+    uptime: 99.92,
+    responseSla: 'Zero-downtime CI/CD',
+    color: '#1D4ED8',
+  },
+  {
+    department: 'IT Maintenance SLA',
+    shortLabel: 'Support',
+    uptime: 99.88,
+    responseSla: 'Same-day dispatch',
+    color: '#475569',
+  },
+];
+
+export const DEFAULT_CAREER_PERKS: CareerPerkItem[] = [
+  {
+    id: 'innovative-projects',
+    title: 'Innovative Projects',
+    description: 'Ship impactful software, AI, and security systems across Africa & beyond.',
+  },
+  {
+    id: 'supportive-team',
+    title: 'Supportive Team',
+    description: 'Collaborate with curious, approachable senior engineers in Cameroon and remotely.',
+  },
+  {
+    id: 'career-growth',
+    title: 'Career Growth',
+    description: 'Structured mentorship, certifications, and real architectural ownership.',
+  },
+  {
+    id: 'competitive-benefits',
+    title: 'Competitive Benefits',
+    description: 'Performance stipends, flexible hybrid schedules, and continuous learning perks.',
+  },
+];
+
+export const DEFAULT_PRIVACY_POLICY_SECTIONS: LegalPolicySection[] = [
+  {
+    id: 'data-collected',
+    title: '1. Information We Collect',
+    summary:
+      'SAMITECH Corporation only collects personal and technical information that you voluntarily submit when requesting engineering services, applying for internships/careers, ordering hardware, or opening an Authorized Equipment Tracking case.',
+    bullets: [
+      'Contact & Quote Inquiries: Full name, work email, organization name, service category, and project scope notes.',
+      'Careers & Internship Applications: Applicant contact details, GitHub/portfolio links, CV or resume documents (PDF/DOC/DOCX), and department track responses.',
+      'Authorized Equipment Tracking: Equipment category, manufacturer/model, serial number or IMEI, last-known location/date, proof-of-ownership documentation (purchase receipt or packaging photo), and MTN Mobile Money payer number for intake processing.',
+      'Technical Operations Data: Minimal session or Firebase Storage metadata strictly required to upload and verify submitted files securely.',
+    ],
+  },
+  {
+    id: 'data-usage',
+    title: '2. How Your Information Is Used',
+    summary:
+      'Submitted records are used strictly to deliver requested engineering work, evaluate internship candidates, fulfill hardware orders, or coordinate legitimate equipment recovery.',
+    bullets: [
+      'Respond to software, networking, Starlink, CCTV, and IT maintenance requests via email, phone, or WhatsApp.',
+      'Review technical qualifications and schedule interviews for SAMITECH engineering & networking cohorts.',
+      'Authenticate lawful asset ownership before initiating carrier, telemetry, or law enforcement recovery coordination.',
+      'SAMITECH Corporation never sells, rents, or trades client inquiries, CVs, ownership documents, or phone numbers to third-party advertisers or data brokers.',
+    ],
+  },
+  {
+    id: 'retention-security',
+    title: '3. Storage, Security & Retention',
+    summary:
+      'Uploads and administrative data are stored using role-restricted Google Cloud / Firebase infrastructure with explicit administrative access controls.',
+    bullets: [
+      'Project and general inquiry records are retained only as long as needed for active consultations and statutory accounting.',
+      'Internship CVs and portfolio records from unselected cohorts are periodically purged or deleted earlier upon written candidate request.',
+      'Ownership verification documents (receipts, IMEI records) are restricted to authorized operations personnel handling the recovery case and law enforcement requests when legally required.',
+    ],
+  },
+  {
+    id: 'user-rights',
+    title: '4. Your Rights & Data Requests',
+    summary:
+      'You may request access, correction, or deletion of your submitted inquiry, application, or case files at any time.',
+    bullets: [
+      'Contact samitech237@gmail.com or +237 6 95 20 03 61 with your reference ID to request an export or permanent deletion.',
+      'Consent may be withdrawn before service execution begins by notifying our operations desk directly.',
+    ],
+  },
+];
+
+export const DEFAULT_TERMS_OF_SERVICE_SECTIONS: LegalPolicySection[] = [
+  {
+    id: 'engineering-scope',
+    title: '1. Engineering, Software & Hardware Engagements',
+    summary:
+      'All custom software platforms, UI/UX engagements, Starlink and LAN/WAN deployments, CCTV security systems, and computer lab setups delivered by SAMITECH Corporation are governed by written scope agreements, milestone schedules, and acceptance criteria.',
+    bullets: [
+      'Quoted pricing in XAF (FCFA) or USD covers the exact deliverables listed in your invoice or Statement of Work.',
+      'Hardware warranties follow manufacturer and SAMITECH installation terms documented at delivery.',
+      'Optional Managed NOC, CI/CD, and 24/7 SLA maintenance retainers operate under separate ongoing service agreements.',
+    ],
+  },
+  {
+    id: 'authorized-tracking-rules',
+    title: '2. Authorized Equipment Tracking & Anti-Fraud Policy',
+    summary:
+      'Authorized Equipment Tracking is strictly limited to verified owners of lost or stolen smartphones, tablets, laptops, workstations, IoT trackers, or registered motor vehicles.',
+    bullets: [
+      'Mandatory Ownership Proof: Every intake case requires a readable original purchase receipt, matching device packaging showing the IMEI/serial number, or official vehicle/enterprise asset documentation.',
+      'Zero Tolerance for Unauthorized Tracking: Tracking a device owned by another individual, spouse, employee without corporate authorization, or third party without lawful ownership is strictly prohibited and will result in immediate cancellation and reporting to authorities.',
+      'Coordination Scope: Motor vehicle and high-value asset cases may involve formal coordination with Cameroon law enforcement agencies; client truthfulness is mandatory under applicable law.',
+    ],
+  },
+  {
+    id: 'momo-refunds',
+    title: '3. MTN Mobile Money Intake Fees & Refund Terms',
+    summary:
+      'Tracking case initiation and hardware procurement deposits processed via MTN Mobile Money (MoMo) are verified against the provided client phone number and case reference.',
+    bullets: [
+      'Full Refund on Unverified Rejection: If SAMITECH declines an intake case during initial ownership review prior to active telemetry work, eligible intake fees are refunded to the originating Mobile Money account.',
+      'Active Investigation Work: Once active carrier liaison, field tracing, or technical diagnostics commence, diagnostic and coordination effort fees are non-refundable regardless of third-party recovery outcome.',
+      'False Declarations: Cases terminated due to forged receipts, falsified IMEI/serial records, or unauthorized tracking attempts forfeit intake processing fees.',
+    ],
+  },
+  {
+    id: 'internships-ip',
+    title: '4. Internships, Open Resources & Intellectual Property',
+    summary:
+      'SAMITECH career applications, technical guides, and client platforms respect clear intellectual property boundaries.',
+    bullets: [
+      'Submitting an internship application grants SAMITECH reviewers permission to evaluate your attached CV, portfolio repositories, and track assessment answers.',
+      'Client custom software intellectual property transfers in accordance with final milestone settlement.',
+    ],
   },
 ];
