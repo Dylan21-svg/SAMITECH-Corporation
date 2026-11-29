@@ -352,9 +352,9 @@ export function TeamMemberProfilePage({
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {member.skills.map((skill) => (
+                    {member.skills.map((skill, idx) => (
                       <span
-                        key={skill}
+                        key={`${skill}-${idx}`}
                         className="px-3 py-1 rounded-full bg-[#EBF2FF] border border-[#D4E4FF] text-xs font-bold text-[#0038FF]"
                       >
                         {skill}
@@ -375,8 +375,8 @@ export function TeamMemberProfilePage({
                   </div>
 
                   <ul className="space-y-1.5 text-sm font-medium text-[#1E293B] pl-1">
-                    {member.languages.map((lang) => (
-                      <li key={lang}>{lang}</li>
+                    {member.languages.map((lang, idx) => (
+                      <li key={`${lang}-${idx}`}>{lang}</li>
                     ))}
                   </ul>
                 </div>
@@ -393,8 +393,8 @@ export function TeamMemberProfilePage({
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-2 text-center">
-                    {member.interests.map((interest) => (
-                      <div key={interest.label} className="flex flex-col items-center gap-1.5">
+                    {member.interests.map((interest, idx) => (
+                      <div key={`${interest.label}-${idx}`} className="flex flex-col items-center gap-1.5">
                         <div className="w-11 h-11 rounded-full bg-[#EBF2FF] border border-[#D4E4FF] flex items-center justify-center">
                           {renderInterestIcon(interest.icon)}
                         </div>
@@ -437,8 +437,8 @@ export function TeamMemberProfilePage({
                   </div>
 
                   <div className="relative pl-6 space-y-6 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-[2px] before:bg-[#BFD6FF]">
-                    {member.experience.map((item) => (
-                      <div key={`${item.role}-${item.period}`} className="relative space-y-1.5">
+                    {member.experience.map((item, idx) => (
+                      <div key={`${item.role}-${item.period}-${idx}`} className="relative space-y-1.5">
                         <span
                           aria-hidden="true"
                           className="absolute -left-6 top-1.5 w-3 h-3 rounded-full bg-[#0038FF] ring-4 ring-white"
@@ -475,8 +475,8 @@ export function TeamMemberProfilePage({
                   </div>
 
                   <div className="space-y-4">
-                    {member.education.map((edu) => (
-                      <div key={edu.qualification} className="space-y-1">
+                    {member.education.map((edu, idx) => (
+                      <div key={`${edu.qualification}-${idx}`} className="space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="text-sm sm:text-base font-extrabold text-[#07133B]">
                             {edu.qualification}
@@ -508,9 +508,9 @@ export function TeamMemberProfilePage({
                   </div>
 
                   <ul className="space-y-2.5">
-                    {member.achievements.map((achievement) => (
+                    {member.achievements.map((achievement, idx) => (
                       <li
-                        key={achievement}
+                        key={`${achievement}-${idx}`}
                         className="flex items-start gap-2.5 text-sm sm:text-[15px] text-[#1E293B] leading-snug"
                       >
                         <CheckCircle2

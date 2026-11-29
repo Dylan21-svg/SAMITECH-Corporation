@@ -343,7 +343,7 @@ export function WebsiteOverviewChartCard() {
   const activeSeries = ANALYTICS_SERIES[range];
 
   return (
-    <div className="rounded-2xl bg-white/85 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-5 flex flex-col justify-between h-full">
+    <div className="min-w-0 rounded-2xl bg-white/85 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-5 flex flex-col justify-between h-full">
       <div className="space-y-4">
         {/* Header Row */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -433,8 +433,8 @@ export function WebsiteOverviewChartCard() {
       </div>
 
       {/* Recharts Smooth Area Chart */}
-      <div className="h-[190px] w-full mt-2">
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="h-[190px] w-full min-w-0 mt-2">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
           <AreaChart
             data={activeSeries.points}
             margin={{ top: 10, right: 10, left: -20, bottom: 0 }}

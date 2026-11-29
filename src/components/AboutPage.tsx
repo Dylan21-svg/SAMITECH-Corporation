@@ -54,7 +54,7 @@ const ABOUT_KPI_STRIP = [
   {
     id: 'founded',
     topLabel: 'Founded',
-    bottomLabel: '2022',
+    bottomLabel: '2021',
     emphasizeBottom: true,
   },
   {
@@ -175,7 +175,7 @@ export function AboutPage({
                   businesses through technology, and shaping a smarter, more connected Africa.
                 </p>
                 <p className="text-sm lg:text-[15.5px] font-medium text-slate-800 leading-relaxed">
-                  Since our founding in 2022, we have been at the forefront of hardware, web &amp;
+                  Since our founding in 2021, we have been at the forefront of hardware, web &amp;
                   mobile development, cybersecurity, AI systems, and digital skills, with a vision to
                   bridge the digital divide in Africa.
                 </p>
@@ -552,7 +552,7 @@ export function AboutPage({
           >
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#07133B] text-balance">
               Our Journey Since{' '}
-              <span className="text-[#002BFF]">2022</span>
+              <span className="text-[#002BFF]">2021</span>
             </h2>
             <p className="text-sm lg:text-base text-slate-600 leading-relaxed">
               From a focused engineering collective in Cameroon to powering 100+ digital deliveries

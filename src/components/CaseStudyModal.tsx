@@ -106,8 +106,8 @@ export function CaseStudyModal({
 
                 {/* Quantified Metrics Row on subtle tint-blue surface */}
                 <div className="grid grid-cols-3 gap-3 p-4 rounded-xl bg-[#F4F7FF] border border-[#0000FF]/10">
-                  {caseStudy.metrics.map((metric) => (
-                    <div key={metric.label} className="space-y-1">
+                  {caseStudy.metrics.map((metric, idx) => (
+                    <div key={`${metric.label}-${idx}`} className="space-y-1">
                       <div className="font-mono tabular-nums text-lg sm:text-xl font-semibold bg-gradient-to-r from-[#0000FF] to-[#950606] bg-clip-text text-transparent">
                         {metric.value}
                       </div>
@@ -142,8 +142,8 @@ export function CaseStudyModal({
                     Core Deliverables
                   </h4>
                   <ul className="space-y-2">
-                    {caseStudy.deliverables.map((item) => (
-                      <li key={item} className="flex items-center gap-2.5 text-sm text-slate-700">
+                    {caseStudy.deliverables.map((item, idx) => (
+                      <li key={`${item}-${idx}`} className="flex items-center gap-2.5 text-sm text-slate-700">
                         <CheckCircle2 className="w-4 h-4 text-[#002BFF] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                         <span>{item}</span>
                       </li>

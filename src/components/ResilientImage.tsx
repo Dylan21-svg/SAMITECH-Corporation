@@ -28,22 +28,27 @@ export function ResilientImage({
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
 
+  const resolvedSrc = src.trim();
+  const resolvedWrapperClass = /\b(relative|absolute|fixed|sticky)\b/.test(wrapperClassName)
+    ? wrapperClassName
+    : `relative ${wrapperClassName}`;
+
   useEffect(() => {
-    setHasError(false);
+    setHasError(!resolvedSrc);
     const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
+    if (resolvedSrc && img && img.complete && img.naturalWidth > 0) {
       setIsLoaded(true);
     } else {
       setIsLoaded(false);
     }
-  }, [src]);
+  }, [resolvedSrc]);
 
-  if (hasError) {
+  if (!resolvedSrc || hasError) {
     return (
       <div
         role="img"
         aria-label={alt}
-        className={`${wrapperClassName} flex flex-col items-center justify-center bg-gradient-to-br from-[#060814] via-[#0000B8] to-[#950606] text-white p-6 text-center ${className}`}
+        className={`${resolvedWrapperClass} flex flex-col items-center justify-center bg-gradient-to-br from-[#060814] via-[#0000B8] to-[#950606] text-white p-6 text-center ${className}`}
       >
         <Network className="w-8 h-8 text-[#DBEAFE] mb-3" strokeWidth={1.75} aria-hidden="true" />
         <span className="text-sm font-medium tracking-tight text-white/95">
@@ -54,7 +59,7 @@ export function ResilientImage({
   }
 
   return (
-    <div className={`${wrapperClassName} overflow-hidden`}>
+    <div className={`${resolvedWrapperClass} overflow-hidden`}>
       {!isLoaded && (
         <div
           aria-hidden="true"

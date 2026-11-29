@@ -212,9 +212,9 @@ export function ProductsPage({
                         </p>
 
                         <ul className="space-y-0.5 sm:space-y-1.5 pt-0.5 sm:pt-1">
-                          {featuredProduct.specs.map((spec) => (
+                          {featuredProduct.specs.map((spec, idx) => (
                             <li
-                              key={spec}
+                              key={`${spec}-${idx}`}
                               className="flex items-center gap-1.5 sm:gap-2 text-[10.5px] sm:text-sm font-semibold text-[#0A1944]"
                             >
                               <Check className="w-3 h-3 sm:w-4 sm:h-4 text-[#0055FF] shrink-0" strokeWidth={2.8} aria-hidden="true" />
@@ -226,8 +226,8 @@ export function ProductsPage({
 
                       {/* Right 3 Feature Icons Column (Desktop & Tablet) */}
                       <div className="hidden md:block md:col-span-4 md:border-l md:border-slate-200/85 md:pl-5 space-y-3.5">
-                        {(featuredProduct.featuredHighlights ?? []).map((item) => (
-                          <div key={item.label} className="flex items-center gap-2.5">
+                        {(featuredProduct.featuredHighlights ?? []).map((item, idx) => (
+                          <div key={`${item.label}-${idx}`} className="flex items-center gap-2.5">
                             <FeaturedSpecIcon type={item.icon} />
                             <span className="text-xs sm:text-sm font-bold text-[#0A1944]">
                               {item.label}
@@ -363,9 +363,9 @@ export function ProductsPage({
                       </p>
 
                       <ul className="space-y-1 sm:space-y-1.5 pt-0.5 sm:pt-1">
-                        {product.specs.map((spec) => (
+                        {product.specs.map((spec, idx) => (
                           <li
-                            key={spec}
+                            key={`${spec}-${idx}`}
                             className="flex items-start gap-1.5 sm:gap-2 text-[10px] sm:text-[13px] font-semibold text-[#0A1944] leading-snug"
                           >
                             <Check

@@ -167,10 +167,10 @@ export function WebDevelopmentLayout({
       <div className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 sm:-mt-12">
         <div className="rounded-2xl bg-white border border-[#D8E5FF] shadow-[0_14px_34px_rgba(4,11,41,0.08)] px-4 py-5 sm:px-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-0 lg:divide-x lg:divide-slate-200">
-            {trustItems.map((item) => {
+            {trustItems.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div key={item.subtitle} className="flex items-center gap-3 lg:px-5 lg:first:pl-1 lg:last:pr-1">
+                <div key={`${item.subtitle}-${idx}`} className="flex items-center gap-3 lg:px-5 lg:first:pl-1 lg:last:pr-1">
                   <div className="w-10 h-10 rounded-xl bg-[#EDF3FF] text-[#0038FF] flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
                   </div>
@@ -207,7 +207,7 @@ export function WebDevelopmentLayout({
               const Icon = capabilityIcons[index % capabilityIcons.length];
               const isCrimsonWave = index % 2 === 1;
               return (
-                <Reveal key={cap.title} direction="bottom" delay={0.04 + index * 0.06} className="h-full">
+                <Reveal key={`${cap.title}-${index}`} direction="bottom" delay={0.04 + index * 0.06} className="h-full">
                   <div className="relative h-full overflow-hidden rounded-2xl bg-white border border-[#D8E5FF] shadow-[0_10px_28px_rgba(4,11,41,0.05)] p-6 flex flex-col justify-between space-y-5 hover:-translate-y-1 transition-transform duration-200">
                     <div className="relative z-10 space-y-3.5">
                       <div className="w-12 h-11 rounded-xl bg-[#E8F0FF] text-[#0038FF] flex items-center justify-center">
@@ -269,7 +269,7 @@ export function WebDevelopmentLayout({
               {service.processSteps.map((step, index) => {
                 const StepIcon = stepIcons[index % stepIcons.length];
                 return (
-                  <div key={step.step} className="relative flex items-center">
+                  <div key={`${step.step}-${index}`} className="relative flex items-center">
                     <div className="h-full w-full rounded-2xl bg-white border border-[#DCE8FF] shadow-xs p-5 text-center space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="w-6 h-6 rounded-full bg-[#0038FF] text-white text-xs font-extrabold tabular-nums flex items-center justify-center">
@@ -315,9 +315,9 @@ export function WebDevelopmentLayout({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {service.techStack.map((tech) => (
+            {service.techStack.map((tech, idx) => (
               <div
-                key={tech}
+                key={`${tech}-${idx}`}
                 className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white border border-[#D8E5FF] shadow-xs text-xs sm:text-sm font-bold text-[#07133B]"
               >
                 <span
@@ -489,9 +489,9 @@ export function MobileAppLayout({
 
               {/* Inline 3-Metric Strip */}
               <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1">
-                {service.metrics.map((metric) => (
+                {service.metrics.map((metric, idx) => (
                   <div
-                    key={metric.label}
+                    key={`${metric.label}-${idx}`}
                     className="rounded-xl bg-white border border-[#D8E5FF] p-2.5 sm:p-3.5"
                   >
                     <div className="text-base sm:text-xl font-extrabold text-[#0038FF] tabular-nums">
@@ -542,7 +542,7 @@ export function MobileAppLayout({
                 index === 0 || index === 3 ? 'lg:col-span-7' : 'lg:col-span-5';
               const isHighlighted = index === 0;
               return (
-                <Reveal key={cap.title} direction="bottom" delay={0.04 + index * 0.05} wrapperClassName={spanClass}>
+                <Reveal key={`${cap.title}-${index}`} direction="bottom" delay={0.04 + index * 0.05} wrapperClassName={spanClass}>
                   <div
                     className={`h-full rounded-2xl p-6 sm:p-8 flex flex-col justify-between space-y-4 border ${
                       isHighlighted
@@ -602,9 +602,9 @@ export function MobileAppLayout({
                 Every mobile release is tested across real Android and iOS screen sizes, battery profiles, and spotty network zones before submission.
               </p>
               <div className="pt-2 flex flex-wrap gap-2">
-                {service.techStack.map((tech) => (
+                {service.techStack.map((tech, idx) => (
                   <span
-                    key={tech}
+                    key={`${tech}-${idx}`}
                     className="px-3 py-1.5 rounded-lg bg-white border border-[#D8E5FF] text-xs font-bold text-[#07133B]"
                   >
                     {tech}
@@ -616,7 +616,7 @@ export function MobileAppLayout({
             <div className="lg:col-span-8 relative pl-7 space-y-5 before:content-[''] before:absolute before:left-[9px] before:top-3 before:bottom-3 before:w-[2px] before:bg-gradient-to-b before:from-[#0038FF] before:to-[#DC0914]">
               {service.processSteps.map((step, index) => (
                 <div
-                  key={step.step}
+                  key={`${step.step}-${index}`}
                   className="relative rounded-2xl bg-white border border-[#D8E5FF] p-5 sm:p-6 shadow-xs"
                 >
                   <span

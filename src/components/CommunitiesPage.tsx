@@ -260,9 +260,9 @@ export function CommunitiesPage({
                         What You Get
                       </div>
                       <ul className="space-y-1.5">
-                        {community.highlights.map((highlight) => (
+                        {community.highlights.map((highlight, idx) => (
                           <li
-                            key={highlight}
+                            key={`${highlight}-${idx}`}
                             className="flex items-start gap-2 text-xs sm:text-[13px] font-medium text-[#07133B] leading-snug"
                           >
                             <Check

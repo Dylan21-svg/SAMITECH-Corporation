@@ -64,16 +64,16 @@ export const SAMITECH_MEDIA_LIBRARY: MediaAssetPreset[] = [
     src: '/assets/aistudio/samuel_9840cba5.png',
   },
   {
-    id: 'team-fabian',
-    label: 'Chefor Fabian Nche (COO)',
+    id: 'team-diland',
+    label: 'Che Amah Diland Ngwa (COO)',
     category: 'Team',
-    src: '/assets/aistudio/fabian_4b120e12.png',
+    src: '/assets/aistudio/dy_168c6588.jpeg',
   },
   {
-    id: 'team-marcel',
-    label: 'Fru Marcel (CTO)',
+    id: 'team-prosper',
+    label: 'Nji Prosper (CTO)',
     category: 'Team',
-    src: '/assets/aistudio/marcel_0fb0a737.png',
+    src: '/assets/aistudio/protech-_3e12073f.png',
   },
   {
     id: 'brand-logo',
@@ -88,6 +88,10 @@ export const SAMITECH_MEDIA_LIBRARY: MediaAssetPreset[] = [
     src: '/assets/aistudio/Screenshot_2026-11-27_040438_ff88a678.png',
   },
 ];
+
+export function getMediaAssetSrc(id: string): string {
+  return SAMITECH_MEDIA_LIBRARY.find((asset) => asset.id === id)?.src ?? SAMITECH_MEDIA_LIBRARY[0]?.src ?? '';
+}
 
 /**
  * Compresses an uploaded image file into a lightweight WebP data URI (<= 260 KB)

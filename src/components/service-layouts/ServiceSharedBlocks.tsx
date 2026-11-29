@@ -189,7 +189,9 @@ export function ServiceProofAndFaqBand({
                 </h3>
                 <div className="pt-1.5 flex items-center justify-between border-t border-white/15">
                   <span className="font-mono tabular-nums text-xs font-semibold text-[#93C5FD]">
-                    {relatedStudy.metrics[0].value} {relatedStudy.metrics[0].label}
+                    {relatedStudy.metrics?.[0]
+                      ? `${relatedStudy.metrics[0].value} ${relatedStudy.metrics[0].label}`
+                      : relatedStudy.year}
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-white">
                     <span>Inspect Study</span>
@@ -211,7 +213,7 @@ export function ServiceProofAndFaqBand({
                   const isOpen = openFaqIndex === index;
                   return (
                     <div
-                      key={faq.question}
+                      key={`${faq.question}-${index}`}
                       className={`rounded-xl border bg-white transition-colors ${
                         isOpen ? 'border-[#0038FF]/35 shadow-xs' : 'border-slate-200'
                       }`}
@@ -267,9 +269,9 @@ export function ServiceProofAndFaqBand({
                 Included Deliverables
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {service.deliverables.map((item) => (
+                {service.deliverables.map((item, index) => (
                   <div
-                    key={item}
+                    key={`${item}-${index}`}
                     className="flex items-start gap-2 text-xs sm:text-sm font-medium text-[#07133B]"
                   >
                     <CheckCircle2

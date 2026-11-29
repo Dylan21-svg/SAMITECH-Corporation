@@ -384,8 +384,8 @@ export function CareersPage({ onOpenContact, onNavigateTeam }: CareersPageProps)
                     What We Look For
                   </div>
                   <ul className="space-y-2">
-                    {selectedOpening.requirements.map((req) => (
-                      <li key={req} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
+                    {selectedOpening.requirements.map((req, idx) => (
+                      <li key={`${req}-${idx}`} className="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
                         <CheckCircle2 className="w-4 h-4 text-[#002BFF] shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
                         <span>{req}</span>
                       </li>

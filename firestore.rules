@@ -70,10 +70,19 @@ service cloud.firestore {
         && (val.size() == 0 || val[0] is map);
     }
 
-    // Bootstrapped Super Admin + Firestore Admin Allowlist
+    // Bootstrapped Super Admin + Bootstrapped Authorized Admin + Firestore Admin Allowlist
     function isSuperAdmin() {
       return isVerifiedUser()
         && request.auth.token.email.lower() == 'chediland266@gmail.com';
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email.lower() == 'samitech237@gmail.com'
+        && (
+          !exists(/databases/$(database)/documents/admin_users/samitech237@gmail.com)
+          || get(/databases/$(database)/documents/admin_users/samitech237@gmail.com).data.active == true
+        );
     }
 
     function isListedAdmin() {
@@ -83,7 +92,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSuperAdmin() || isListedAdmin();
+      return isSuperAdmin() || isBootstrappedAdmin() || isListedAdmin();
     }
 
     // -------------------------------------------------------------------------
@@ -536,7 +545,8 @@ service cloud.firestore {
         && (!('email' in existing()) || existing().email.lower() == adminEmail);
       allow delete: if isSuperAdmin()
         && isValidEmailDocId(adminEmail)
-        && adminEmail != 'chediland266@gmail.com';
+        && adminEmail != 'chediland266@gmail.com'
+        && adminEmail != 'samitech237@gmail.com';
     }
 
     // -------------------------------------------------------------------------

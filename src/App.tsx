@@ -713,7 +713,7 @@ export default function App() {
                           <span className="text-[#002BFF]">SAMITECH</span>
                         </h2>
                         <p className="text-sm lg:text-base text-slate-700 leading-relaxed">
-                          Founded in 2019 in Cameroon, SAMITECH Corporation is a remote first
+                          Founded in 2021 in Cameroon, SAMITECH Corporation is a remote first
                           technology partner serving enterprises nationwide and across global markets.
                         </p>
                         <p className="text-sm lg:text-base text-slate-700 leading-relaxed">

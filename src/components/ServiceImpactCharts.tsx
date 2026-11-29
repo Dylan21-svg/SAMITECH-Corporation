@@ -33,7 +33,7 @@ interface UptimeDepartmentPoint {
 
 const INFRASTRUCTURE_GROWTH_DATA: GrowthPoint[] = [
   {
-    period: '2022',
+    period: '2021',
     deployments: 14,
     managedNodes: 38,
     note: 'Founding web platforms & initial campus networks',
@@ -225,13 +225,13 @@ export function ServiceImpactCharts() {
         }`}
       >
         {showGrowth && (
-          <div className="rounded-xl bg-white border border-[#DCE8FF] p-4 sm:p-5 flex flex-col justify-between">
+          <div className="min-w-0 rounded-xl bg-white border border-[#DCE8FF] p-4 sm:p-5 flex flex-col justify-between">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <Server className="w-4 h-4 text-[#002BFF]" strokeWidth={1.85} aria-hidden="true" />
                   <h4 className="text-sm sm:text-base font-bold text-[#07133B]">
-                    Client Infrastructure Expansion (2022–2026)
+                    Client Infrastructure Expansion (2021–2026)
                   </h4>
                 </div>
                 <p className="text-xs text-slate-500">
@@ -246,8 +246,8 @@ export function ServiceImpactCharts() {
               </div>
             </div>
 
-            <div className="w-full h-[250px] sm:h-[270px]">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="w-full min-w-0 h-[250px] sm:h-[270px]">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <AreaChart
                   data={INFRASTRUCTURE_GROWTH_DATA}
                   margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
@@ -316,7 +316,7 @@ export function ServiceImpactCharts() {
         )}
 
         {showUptime && (
-          <div className="rounded-xl bg-white border border-[#DCE8FF] p-4 sm:p-5 flex flex-col justify-between">
+          <div className="min-w-0 rounded-xl bg-white border border-[#DCE8FF] p-4 sm:p-5 flex flex-col justify-between">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
@@ -337,8 +337,8 @@ export function ServiceImpactCharts() {
               </div>
             </div>
 
-            <div className="w-full h-[250px] sm:h-[270px]">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="w-full min-w-0 h-[250px] sm:h-[270px]">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <BarChart
                   data={DEPARTMENT_UPTIME_DATA}
                   margin={{ top: 10, right: 12, left: -4, bottom: 0 }}

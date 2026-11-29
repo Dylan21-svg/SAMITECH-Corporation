@@ -64,7 +64,7 @@ export const COMPANY_CONTACT = {
   whatsappUrl: 'https://wa.me/237695200361',
   location: 'Cameroon',
   regions: 'Cameroon · Remote Global',
-  founded: '2019',
+  founded: '2021',
   availability: '24/7 Support',
 };
 
@@ -147,7 +147,7 @@ export const SERVICES: ServiceItem[] = [
 export const WHY_PILLARS: WhyPillar[] = [
   {
     id: 'proven-experience',
-    title: 'Proven Track Record Since 2019',
+    title: 'Proven Track Record Since 2021',
     description:
       'Over 5 years delivering custom web, mobile, ERP, and enterprise network infrastructure across Cameroon and for global remote clients.',
     accent: 'blue',
@@ -288,7 +288,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'faq-1',
     question: 'Where is SAMITECH based and who do you serve?',
     answer:
-      'Headquartered in Cameroon, SAMITECH serves clients nationwide and worldwide remotely since 2019.',
+      'Headquartered in Cameroon, SAMITECH serves clients nationwide and worldwide remotely since 2021.',
   },
   {
     id: 'faq-2',
@@ -357,7 +357,7 @@ export const ABOUT_PAGE_VALUES = [
 
 export const ABOUT_PAGE_MILESTONES = [
   {
-    year: '2022',
+    year: '2021',
     title: 'Founded in Cameroon',
     detail: 'Launched in Cameroon to unite youth engineering talent around real world software and hardware challenges.',
   },

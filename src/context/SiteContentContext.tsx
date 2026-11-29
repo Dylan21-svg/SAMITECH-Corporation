@@ -18,10 +18,12 @@ import {
   collection,
   deleteDoc,
   doc,
+  FieldValue,
   getDocs,
   onSnapshot,
   serverTimestamp,
   setDoc,
+  Timestamp,
 } from 'firebase/firestore';
 import {
   auth,
@@ -63,6 +65,7 @@ import {
 import { CAREER_OPENINGS, type CareerOpening } from '../data/careersData';
 
 export const SUPER_ADMIN_EMAIL = 'chediland266@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'samitech237@gmail.com';
 
 export interface SiteSettings {
   brandName: string;
@@ -127,7 +130,14 @@ function stripUndefined<T>(input: T): T {
   if (Array.isArray(input)) {
     return input.map((item) => stripUndefined(item)) as unknown as T;
   }
+  if (input instanceof FieldValue || input instanceof Timestamp || input instanceof Date) {
+    return input;
+  }
   if (input !== null && typeof input === 'object') {
+    const proto = Object.getPrototypeOf(input);
+    if (proto !== Object.prototype && proto !== null) {
+      return input;
+    }
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
       if (v !== undefined) {
@@ -299,11 +309,38 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
     return () => unsub();
   }, [authReady, authUser, userEmailLower, isSuperAdmin]);
 
+  const isBootstrappedAdmin = Boolean(
+    authUser &&
+      authUser.emailVerified &&
+      userEmailLower === BOOTSTRAPPED_ADMIN_EMAIL &&
+      (listedAdminRecord === null || listedAdminRecord.active === true)
+  );
+
   const isAdmin = Boolean(
     authUser &&
       authUser.emailVerified &&
-      (isSuperAdmin || (listedAdminRecord && listedAdminRecord.active === true))
+      (isSuperAdmin ||
+        isBootstrappedAdmin ||
+        (listedAdminRecord && listedAdminRecord.active === true))
   );
+
+  const effectiveAdminUsers = useMemo(() => {
+    if (!isAdmin) return [];
+    const hasBootstrapped = adminUsers.some(
+      (u) => u.email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL
+    );
+    if (hasBootstrapped) return adminUsers;
+    return [
+      ...adminUsers,
+      {
+        email: BOOTSTRAPPED_ADMIN_EMAIL,
+        displayName: 'SAMITECH Corporation',
+        role: 'editor' as const,
+        active: true,
+        addedByEmail: SUPER_ADMIN_EMAIL,
+      },
+    ].sort((a, b) => a.email.localeCompare(b.email));
+  }, [isAdmin, adminUsers]);
 
   // Admin allowlist & cloud backup manifest subscriber (guarded by auth & isAdmin)
   useEffect(() => {
@@ -365,7 +402,10 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
               whatsappDefaultMessage: data.whatsappDefaultMessage,
               location: data.location,
               regions: data.regions,
-              founded: data.founded,
+              founded:
+                data.founded === '2019' || data.founded === '2022'
+                  ? '2021'
+                  : data.founded,
               availability: data.availability,
             });
           } else {
@@ -419,14 +459,8 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   const projects = cloudProjects.length > 0 ? cloudProjects : PORTFOLIO_PROJECTS;
   const teamMembers = cloudTeam.length > 0 ? cloudTeam : TEAM_MEMBERS;
   const communities = cloudCommunities.length > 0 ? cloudCommunities : SAMITECH_COMMUNITIES;
-  const careers =
-    cloudSettings !== null || cloudCareers.length > 0
-      ? cloudCareers
-      : CAREER_OPENINGS;
-  const faqs =
-    cloudSettings !== null || cloudFaqs.length > 0
-      ? cloudFaqs
-      : FAQ_ITEMS;
+  const careers = cloudCareers.length > 0 ? cloudCareers : CAREER_OPENINGS;
+  const faqs = cloudFaqs.length > 0 ? cloudFaqs : FAQ_ITEMS;
 
   const featuredProduct = useMemo(
     () => products.find((p) => p.featured) ?? products[0],
@@ -518,19 +552,36 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   // ---------------------------------------------------------------------------
   const saveSettings = useCallback(async (next: SiteSettings) => {
     const path = 'site_settings/global';
+    const cleanEmail = next.email.trim().slice(0, 160);
+    const cleanPhone = next.phone.trim().slice(0, 40);
+    const cleanWhatsapp = normalizeWhatsappDigits(next.whatsappNumber).slice(0, 20);
+    const cleanFoundedRaw = next.founded.trim().slice(0, 20);
+    if (cleanEmail.length < 3) {
+      throw new Error('Please enter a valid contact email address.');
+    }
+    if (cleanPhone.length < 5) {
+      throw new Error('Please enter a valid phone number (at least 5 characters).');
+    }
+    if (cleanWhatsapp.length < 8) {
+      throw new Error('WhatsApp number must contain at least 8 digits.');
+    }
     try {
       const payload = stripUndefined({
-        brandName: next.brandName.trim().slice(0, 80),
-        legalName: next.legalName.trim().slice(0, 120),
-        domain: next.domain.trim().slice(0, 120),
-        email: next.email.trim().slice(0, 160),
-        phone: next.phone.trim().slice(0, 40),
-        whatsappNumber: normalizeWhatsappDigits(next.whatsappNumber).slice(0, 20),
-        whatsappDefaultMessage: next.whatsappDefaultMessage.trim().slice(0, 300),
-        location: next.location.trim().slice(0, 100),
-        regions: next.regions.trim().slice(0, 140),
-        founded: next.founded.trim().slice(0, 20),
-        availability: next.availability.trim().slice(0, 80),
+        brandName: (next.brandName.trim() || DEFAULT_SITE_SETTINGS.brandName).slice(0, 80),
+        legalName: (next.legalName.trim() || DEFAULT_SITE_SETTINGS.legalName).slice(0, 120),
+        domain: (next.domain.trim() || DEFAULT_SITE_SETTINGS.domain).slice(0, 120),
+        email: cleanEmail,
+        phone: cleanPhone,
+        whatsappNumber: cleanWhatsapp,
+        whatsappDefaultMessage: (
+          next.whatsappDefaultMessage.trim() || DEFAULT_SITE_SETTINGS.whatsappDefaultMessage
+        ).slice(0, 300),
+        location: (next.location.trim() || DEFAULT_SITE_SETTINGS.location).slice(0, 100),
+        regions: (next.regions.trim() || DEFAULT_SITE_SETTINGS.regions).slice(0, 140),
+        founded: (cleanFoundedRaw.length >= 4 ? cleanFoundedRaw : DEFAULT_SITE_SETTINGS.founded).slice(0, 20),
+        availability: (
+          next.availability.trim() || DEFAULT_SITE_SETTINGS.availability
+        ).slice(0, 80),
         updatedAt: serverTimestamp(),
       });
       await setDoc(doc(db, 'site_settings', 'global'), payload);
@@ -544,20 +595,21 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
       const cleanId = sanitizeId(product.id || product.name);
       const path = `site_products/${cleanId}`;
       try {
+        const cleanShortDesc = (product.shortDesc.trim() || product.name.trim()).slice(0, 400);
         const payload = stripUndefined({
           ...product,
           id: cleanId,
-          sku: product.sku.trim().slice(0, 40),
+          sku: (product.sku.trim() || cleanId.toUpperCase()).slice(0, 40),
           name: product.name.trim().slice(0, 140),
           categoryLabel: product.categoryLabel.trim().slice(0, 80),
           priceAmount: product.priceAmount.trim().slice(0, 60),
-          shortDesc: product.shortDesc.trim().slice(0, 400),
-          longDescription: product.longDescription.trim().slice(0, 2400),
+          shortDesc: cleanShortDesc,
+          longDescription: (product.longDescription.trim() || cleanShortDesc).slice(0, 2400),
           imageAlt: (product.imageAlt || product.name).trim().slice(0, 240),
           promoBanner: {
-            title: product.promoBanner.title.trim().slice(0, 140),
-            subtitle: product.promoBanner.subtitle.trim().slice(0, 400),
-            image: product.promoBanner.image,
+            title: (product.promoBanner.title.trim() || product.name.trim()).slice(0, 140),
+            subtitle: (product.promoBanner.subtitle.trim() || cleanShortDesc).slice(0, 400),
+            image: product.promoBanner.image || product.image,
           },
           sortOrder,
           updatedAt: serverTimestamp(),
@@ -662,25 +714,33 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
     async (member: TeamMember, sortOrder = 0) => {
       const cleanId = sanitizeId(member.id || member.name);
       const path = `site_team/${cleanId}`;
+      const cleanBio = (member.bio.trim() || member.aboutMe.trim() || member.role.trim()).slice(0, 1000);
+      const cleanAbout = (member.aboutMe.trim() || cleanBio).slice(0, 2400);
+      const cleanSocials = Object.fromEntries(
+        Object.entries(member.socials ?? {}).filter(
+          ([, val]) => typeof val === 'string' && val.trim().length > 0
+        )
+      );
       try {
         const payload = stripUndefined({
           ...member,
           id: cleanId,
-          executiveTitle: member.executiveTitle.trim().slice(0, 40),
+          executiveTitle: (member.executiveTitle.trim() || 'MEMBER').slice(0, 40),
           name: member.name.trim().slice(0, 120),
-          firstNamePart: member.firstNamePart.trim().slice(0, 100),
+          firstNamePart: (member.firstNamePart.trim() || member.name.trim()).slice(0, 100),
           accentNamePart: member.accentNamePart.trim().slice(0, 80),
           role: member.role.trim().slice(0, 120),
-          heroTagline: member.heroTagline.trim().slice(0, 400),
-          focusLabel: member.focusLabel.trim().slice(0, 120),
-          location: member.location.trim().slice(0, 100),
+          heroTagline: (member.heroTagline.trim() || cleanBio).slice(0, 400),
+          focusLabel: (member.focusLabel.trim() || member.role.trim()).slice(0, 120),
+          location: (member.location.trim() || DEFAULT_SITE_SETTINGS.location).slice(0, 100),
           email: member.email.trim().slice(0, 160),
           phone: member.phone.trim().slice(0, 40),
           imageAlt: (member.imageAlt || member.name).trim().slice(0, 240),
-          bio: member.bio.trim().slice(0, 1000),
-          aboutMe: member.aboutMe.trim().slice(0, 2400),
+          bio: cleanBio,
+          aboutMe: cleanAbout,
           focusAreas: member.focusAreas.trim().slice(0, 800),
           contactTopic: member.contactTopic.trim().slice(0, 120),
+          socials: cleanSocials,
           sortOrder,
           updatedAt: serverTimestamp(),
         });
@@ -805,6 +865,9 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   const addAdminUser = useCallback(
     async (email: string, displayName: string, role: 'super_admin' | 'editor') => {
       const lower = email.trim().toLowerCase();
+      if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(lower)) {
+        throw new Error('Please enter a valid Google email address (e.g. colleague@gmail.com).');
+      }
       const path = `admin_users/${lower}`;
       try {
         await setDoc(doc(db, 'admin_users', lower), {
@@ -880,18 +943,24 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
 
         if (overwrite || !cloudSettings) {
           const baseSettings = cloudSettings ?? DEFAULT_SITE_SETTINGS;
+          const foundedSafe = baseSettings.founded.trim();
           await writeDocTracked('site_settings', 'global', {
-            brandName: baseSettings.brandName.trim().slice(0, 80),
-            legalName: baseSettings.legalName.trim().slice(0, 120),
-            domain: baseSettings.domain.trim().slice(0, 120),
-            email: baseSettings.email.trim().slice(0, 160),
-            phone: baseSettings.phone.trim().slice(0, 40),
+            brandName: (baseSettings.brandName.trim() || DEFAULT_SITE_SETTINGS.brandName).slice(0, 80),
+            legalName: (baseSettings.legalName.trim() || DEFAULT_SITE_SETTINGS.legalName).slice(0, 120),
+            domain: (baseSettings.domain.trim() || DEFAULT_SITE_SETTINGS.domain).slice(0, 120),
+            email: (baseSettings.email.trim() || DEFAULT_SITE_SETTINGS.email).slice(0, 160),
+            phone: (baseSettings.phone.trim() || DEFAULT_SITE_SETTINGS.phone).slice(0, 40),
             whatsappNumber: normalizeWhatsappDigits(baseSettings.whatsappNumber).slice(0, 20),
-            whatsappDefaultMessage: baseSettings.whatsappDefaultMessage.trim().slice(0, 300),
-            location: baseSettings.location.trim().slice(0, 100),
-            regions: baseSettings.regions.trim().slice(0, 140),
-            founded: baseSettings.founded.trim().slice(0, 20),
-            availability: baseSettings.availability.trim().slice(0, 80),
+            whatsappDefaultMessage: (
+              baseSettings.whatsappDefaultMessage.trim() ||
+              DEFAULT_SITE_SETTINGS.whatsappDefaultMessage
+            ).slice(0, 300),
+            location: (baseSettings.location.trim() || DEFAULT_SITE_SETTINGS.location).slice(0, 100),
+            regions: (baseSettings.regions.trim() || DEFAULT_SITE_SETTINGS.regions).slice(0, 140),
+            founded: (foundedSafe.length >= 4 ? foundedSafe : DEFAULT_SITE_SETTINGS.founded).slice(0, 20),
+            availability: (
+              baseSettings.availability.trim() || DEFAULT_SITE_SETTINGS.availability
+            ).slice(0, 80),
             updatedAt: serverTimestamp(),
           });
           written++;
@@ -922,9 +991,9 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
         const effectiveCommunities =
           cloudCommunities.length > 0 ? cloudCommunities : SAMITECH_COMMUNITIES;
         const effectiveCareers =
-          cloudSettings !== null || cloudCareers.length > 0 ? cloudCareers : CAREER_OPENINGS;
+          cloudCareers.length > 0 ? cloudCareers : CAREER_OPENINGS;
         const effectiveFaqs =
-          cloudSettings !== null || cloudFaqs.length > 0 ? cloudFaqs : FAQ_ITEMS;
+          cloudFaqs.length > 0 ? cloudFaqs : FAQ_ITEMS;
 
         for (let idx = 0; idx < effectiveProducts.length; idx++) {
           const p = effectiveProducts[idx];
@@ -1101,6 +1170,18 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
             addedByEmail: SUPER_ADMIN_EMAIL,
             updatedAt: serverTimestamp(),
           });
+
+          const existingAdmins = await existingMap('admin_users');
+          if (!existingAdmins.has(BOOTSTRAPPED_ADMIN_EMAIL)) {
+            await writeDocTracked('admin_users', BOOTSTRAPPED_ADMIN_EMAIL, {
+              email: BOOTSTRAPPED_ADMIN_EMAIL,
+              displayName: 'SAMITECH Corporation',
+              role: 'editor',
+              active: true,
+              addedByEmail: SUPER_ADMIN_EMAIL,
+              updatedAt: serverTimestamp(),
+            });
+          }
         }
 
         const totalRecords =
@@ -1274,7 +1355,7 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
     isAdmin,
     isSuperAdmin,
     adminCheckLoading,
-    adminUsers,
+    adminUsers: effectiveAdminUsers,
     signInWithGoogle,
     signOutUser,
     saveSettings,

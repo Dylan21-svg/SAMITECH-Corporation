@@ -377,9 +377,9 @@ export function ProductDetailPage({
 
             {/* 4 Checkmark Key Highlights */}
             <ul className="space-y-2 pt-0.5">
-              {product.heroHighlights.map((highlight) => (
+              {product.heroHighlights.map((highlight, idx) => (
                 <li
-                  key={highlight}
+                  key={`${highlight}-${idx}`}
                   className="flex items-center gap-2.5 text-sm sm:text-[15px] font-semibold text-[#0A1944]"
                 >
                   <Check
@@ -506,9 +506,9 @@ export function ProductDetailPage({
         <section aria-label="Product reliability highlights">
           <div className="rounded-2xl bg-white/95 border border-[#DCE6F8] shadow-[0_10px_28px_rgba(12,35,96,0.06)] px-4 py-4 sm:px-6 sm:py-5">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x lg:divide-[#DCE6F8]">
-              {product.trustStrip.map((item) => (
+              {product.trustStrip.map((item, idx) => (
                 <div
-                  key={item.title}
+                  key={`${item.title}-${idx}`}
                   className="flex items-center justify-start lg:justify-center gap-3 lg:px-5"
                 >
                   <TrustIcon icon={item.icon} />
@@ -585,9 +585,9 @@ export function ProductDetailPage({
                         </p>
 
                         <ul className="space-y-2.5 pt-1">
-                          {product.aboutBullets.map((bullet) => (
+                          {product.aboutBullets.map((bullet, idx) => (
                             <li
-                              key={bullet}
+                              key={`${bullet}-${idx}`}
                               className="flex items-start gap-2.5 text-sm font-medium text-[#0A1944]"
                             >
                               <Check
@@ -608,8 +608,8 @@ export function ProductDetailPage({
                         </h3>
 
                         <div className="space-y-4 flex-1 flex flex-col justify-center">
-                          {product.keyFeatures.map((feat) => (
-                            <div key={feat.label} className="flex items-center gap-4">
+                          {product.keyFeatures.map((feat, idx) => (
+                            <div key={`${feat.label}-${idx}`} className="flex items-center gap-4">
                               <div className="w-11 h-11 rounded-xl bg-white border border-[#DCE6F8] shadow-xs flex items-center justify-center shrink-0">
                                 <KeyFeatureIcon icon={feat.icon} />
                               </div>
@@ -633,8 +633,8 @@ export function ProductDetailPage({
                       </div>
 
                       <dl className="divide-y divide-slate-100 text-xs sm:text-sm flex-1">
-                        {product.technicalSpecs.map((row) => (
-                          <div key={row.label} className="py-2.5 grid grid-cols-12 gap-2 items-center">
+                        {product.technicalSpecs.map((row, idx) => (
+                          <div key={`${row.label}-${idx}`} className="py-2.5 grid grid-cols-12 gap-2 items-center">
                             <dt className="col-span-5 font-bold text-[#0A1944]">{row.label}</dt>
                             <dd className="col-span-7 text-slate-600 font-medium border-l border-slate-100 pl-3">
                               {row.value}
@@ -652,9 +652,9 @@ export function ProductDetailPage({
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 flex-1">
-                        {product.includedVisuals.slice(0, 4).map((item) => (
+                        {product.includedVisuals.slice(0, 4).map((item, idx) => (
                           <div
-                            key={item.title}
+                            key={`${item.title}-${idx}`}
                             className="rounded-xl border border-[#DCE6F8] bg-[#F8FAFF] p-2.5 flex flex-col items-center justify-between text-center gap-2"
                           >
                             <div
@@ -750,8 +750,8 @@ export function ProductDetailPage({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <dl className="divide-y divide-slate-100 rounded-xl border border-[#DCE6F8] bg-[#F9FBFF] px-4 py-2">
-                      {product.technicalSpecs.map((row) => (
-                        <div key={row.label} className="py-3 flex items-center justify-between gap-4 text-sm">
+                      {product.technicalSpecs.map((row, idx) => (
+                        <div key={`${row.label}-${idx}`} className="py-3 flex items-center justify-between gap-4 text-sm">
                           <dt className="font-bold text-[#0A1944]">{row.label}</dt>
                           <dd className="text-slate-600 font-medium text-right">{row.value}</dd>
                         </div>
@@ -763,8 +763,8 @@ export function ProductDetailPage({
                         Deployment &amp; Support Highlights
                       </h3>
                       <ul className="space-y-2.5">
-                        {product.heroHighlights.concat(product.aboutBullets).slice(0, 5).map((item) => (
-                          <li key={item} className="flex items-start gap-2.5 text-sm text-[#0A1944]">
+                        {product.heroHighlights.concat(product.aboutBullets).slice(0, 5).map((item, idx) => (
+                          <li key={`${item}-${idx}`} className="flex items-start gap-2.5 text-sm text-[#0A1944]">
                             <Check className="w-4 h-4 text-[#0044FF] shrink-0 mt-0.5" strokeWidth={2.6} />
                             <span>{item}</span>
                           </li>
@@ -804,9 +804,9 @@ export function ProductDetailPage({
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                    {product.includedVisuals.map((item) => (
+                    {product.includedVisuals.map((item, idx) => (
                       <div
-                        key={item.title}
+                        key={`${item.title}-${idx}`}
                         className="rounded-xl border border-[#DCE6F8] bg-[#F8FAFF] p-3 flex flex-col items-center text-center gap-2.5"
                       >
                         <div
@@ -834,8 +834,8 @@ export function ProductDetailPage({
                       Itemized Checklist
                     </div>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {product.whatsInBox.map((line) => (
-                        <li key={line} className="flex items-start gap-2.5 text-sm font-medium text-[#0A1944]">
+                      {product.whatsInBox.map((line, idx) => (
+                        <li key={`${line}-${idx}`} className="flex items-start gap-2.5 text-sm font-medium text-[#0A1944]">
                           <Check className="w-4 h-4 text-[#0055FF] shrink-0 mt-0.5" strokeWidth={2.8} />
                           <span>{line}</span>
                         </li>
@@ -878,7 +878,7 @@ export function ProductDetailPage({
                     {product.faqs.map((faq, index) => {
                       const isOpen = openFaqIndex === index;
                       return (
-                        <div key={faq.question} className="bg-white">
+                        <div key={`${faq.question}-${index}`} className="bg-white">
                           <button
                             type="button"
                             onClick={() => setOpenFaqIndex(isOpen ? null : index)}

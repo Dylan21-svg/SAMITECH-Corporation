@@ -45,6 +45,7 @@ import type { FaqItem } from '../../data/samitechData';
 import type { ServiceDetail } from '../../data/servicesCatalog';
 import type { TeamMember } from '../../data/teamData';
 import {
+  BOOTSTRAPPED_ADMIN_EMAIL,
   normalizeWhatsappDigits,
   SUPER_ADMIN_EMAIL,
   useSiteContent,
@@ -71,13 +72,11 @@ import {
 import { createBlankProduct, ProductEditorDrawer } from './ProductEditorDrawer';
 import {
   CustomSolutionBannerVisual,
-  DottedWorldMapBackdrop,
   Kpi3DCubeIcon,
   Kpi3DFolderIcon,
   Kpi3DGearIcon,
   Kpi3DTeamIcon,
   QuickActionIcon,
-  SidebarCosmicStarGraphic,
   SidebarPulseWave,
   WebsiteOverviewChartCard,
   type QuickActionKind,
@@ -249,8 +248,9 @@ export function ControlPanelPage({
 
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const filterMenuRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  // Close popovers on outside click
+  // Close popovers on outside click and clean toast timer on unmount
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
@@ -262,13 +262,22 @@ export function ControlPanelPage({
       setOpenRowMenuId(null);
     };
     window.addEventListener('click', handleOutside);
-    return () => window.removeEventListener('click', handleOutside);
+    return () => {
+      window.removeEventListener('click', handleOutside);
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
   }, []);
 
   const showToast = (kind: 'success' | 'error', text: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToast({ kind, text });
-    window.setTimeout(() => {
+    toastTimerRef.current = window.setTimeout(() => {
       setToast((prev) => (prev?.text === text ? null : prev));
+      toastTimerRef.current = null;
     }, 5200);
   };
 
@@ -974,14 +983,40 @@ export function ControlPanelPage({
     );
   };
 
-  // Cosmic Dark Navy Sidebar
+  // Cosmic Dark Navy Sidebar powered by Neon Blue Let's Build Together Panel
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-gradient-to-b from-[#040B29] via-[#06133B] to-[#081F63] text-white relative overflow-hidden">
-      {/* Bottom radiant blue glow */}
-      <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-[#0055FF]/35 blur-3xl pointer-events-none" />
+    <div className="flex flex-col h-full bg-[#010A24] text-white relative overflow-hidden border-r border-[#0066FF]/55">
+      {/* Upper diagonal neon streaks from uploaded panel asset (0..38% crop, true aspect ratio) */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[360px] pointer-events-none bg-no-repeat"
+        style={{
+          backgroundImage:
+            'url("/assets/aistudio/Neon_Blue_Let_s_Build_Together_Panel_4d6888c6.png")',
+          backgroundSize: '459.19% auto',
+          backgroundPosition: '0% 0%',
+          WebkitMaskImage:
+            'linear-gradient(to bottom, black 55%, transparent 100%)',
+          maskImage: 'linear-gradient(to bottom, black 55%, transparent 100%)',
+        }}
+      />
+
+      {/* Lower diagonal neon streaks from uploaded panel asset (70..100% crop, true aspect ratio) */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[310px] pointer-events-none bg-no-repeat"
+        style={{
+          backgroundImage:
+            'url("/assets/aistudio/Neon_Blue_Let_s_Build_Together_Panel_4d6888c6.png")',
+          backgroundSize: '459.19% auto',
+          backgroundPosition: '0% 100%',
+          WebkitMaskImage: 'linear-gradient(to top, black 58%, transparent 100%)',
+          maskImage: 'linear-gradient(to top, black 58%, transparent 100%)',
+        }}
+      />
 
       {/* Brand Header */}
-      <div className="px-5 pt-5 pb-4 flex items-center justify-between gap-2 relative z-10">
+      <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-2 relative z-10 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="/assets/aistudio/Samitech_Corporation_Logo_7401e1c3.png"
@@ -1002,7 +1037,7 @@ export function ControlPanelPage({
       {/* Navigation */}
       <nav
         aria-label="Control Panel sections"
-        className="flex-1 overflow-y-auto px-3.5 py-2 space-y-1 relative z-10"
+        className="flex-1 min-h-0 overflow-y-auto px-3.5 py-1.5 space-y-0.5 relative z-10"
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -1012,10 +1047,10 @@ export function ControlPanelPage({
               key={item.id}
               type="button"
               onClick={() => handleSelectTab(item.id)}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
                 isActive
                   ? 'bg-gradient-to-r from-[#0055FF] to-[#0088FF] text-white shadow-[0_8px_22px_rgba(0,115,255,0.45)]'
-                  : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
               }`}
             >
               <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-300/90'}`} />
@@ -1024,7 +1059,7 @@ export function ControlPanelPage({
           );
         })}
 
-        <div className="my-3 border-t border-white/10" />
+        <div className="my-2 border-t border-white/10" />
 
         {SECONDARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -1034,10 +1069,10 @@ export function ControlPanelPage({
               key={item.id}
               type="button"
               onClick={() => handleSelectTab(item.id)}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
                 isActive
                   ? 'bg-gradient-to-r from-[#0055FF] to-[#0088FF] text-white shadow-[0_8px_22px_rgba(0,115,255,0.45)]'
-                  : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
@@ -1047,9 +1082,9 @@ export function ControlPanelPage({
         })}
       </nav>
 
-      {/* System Status + Cosmic Brand Graphic */}
-      <div className="px-4 pb-4 pt-2 space-y-3 relative z-10">
-        <div className="rounded-xl bg-[#071645]/90 border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-inner">
+      {/* System Status + Let's Build Together Artwork */}
+      <div className="px-4 pb-3.5 pt-2 space-y-2 relative z-10 shrink-0">
+        <div className="rounded-xl bg-[#04113B]/85 backdrop-blur-sm border border-[#2B6FFF]/30 px-3.5 py-2 flex items-center justify-between gap-2 shadow-inner">
           <div className="flex items-start gap-2.5 min-w-0">
             <span
               className={`w-2.5 h-2.5 rounded-full mt-1 shrink-0 ${
@@ -1074,19 +1109,30 @@ export function ControlPanelPage({
           <SidebarPulseWave />
         </div>
 
-        {/* Cosmic Star Artwork */}
-        <div className="text-center space-y-1 pt-1">
-          <SidebarCosmicStarGraphic />
-          <div className="italic leading-none">
-            <div className="text-sm font-medium text-white/95">Let&apos;s Build</div>
-            <div className="text-xl font-extrabold text-[#38BDF8] tracking-tight">
-              Together
-            </div>
-          </div>
-          <div className="mx-auto w-24 h-0.5 rounded-full bg-gradient-to-r from-transparent via-[#DC0914] to-[#38BDF8]" />
+        {/* Cosmic Star & "Let's Build Together" showcase from uploaded panel asset */}
+        <div
+          className="relative mx-auto w-[104px] h-[220px] overflow-hidden select-none pointer-events-none"
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(to bottom, transparent 0%, black 8%, black 92%, transparent 100%)',
+            maskImage:
+              'linear-gradient(to bottom, transparent 0%, black 8%, black 92%, transparent 100%)',
+          }}
+        >
+          <img
+            src="/assets/aistudio/Neon_Blue_Let_s_Build_Together_Panel_4d6888c6.png"
+            alt="Let's Build Together"
+            className="absolute max-w-none"
+            style={{
+              width: '476.28%',
+              height: 'auto',
+              left: '-1.9px',
+              top: '-295px',
+            }}
+          />
         </div>
 
-        <p className="text-[10px] text-slate-400/90 text-center leading-snug pt-1">
+        <p className="text-[10px] text-slate-300/85 text-center leading-snug">
           © 2026 SAMITECH Corporation.
           <br />
           All rights reserved.
@@ -1096,14 +1142,17 @@ export function ControlPanelPage({
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F2F6FF] via-[#EAF1FF] to-[#E1ECFF] text-[#07133B] flex relative overflow-x-clip">
-      {/* Subtle top-right dotted world map backdrop matching screenshot */}
-      <div className="fixed top-6 right-8 pointer-events-none z-0 opacity-85">
-        <DottedWorldMapBackdrop />
-      </div>
+    <div className="min-h-screen bg-[#EAF1FF] text-[#07133B] flex relative overflow-x-clip">
+      {/* Futuristic Blue Tech World Map Control Panel backdrop */}
+      <img
+        src="/assets/aistudio/Futuristic_Blue_Tech_World_Map_a0d2bfe7.png"
+        alt=""
+        aria-hidden="true"
+        className="fixed inset-0 lg:left-[252px] lg:w-[calc(100%-252px)] w-full h-full object-cover object-center pointer-events-none select-none z-0"
+      />
 
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:block w-[252px] shrink-0 relative z-20 shadow-[8px_0_30px_rgba(4,11,41,0.18)]">
+      <aside className="hidden lg:block w-[252px] shrink-0 relative z-20 shadow-[8px_0_30px_rgba(4,11,41,0.22)]">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -1122,7 +1171,7 @@ export function ControlPanelPage({
       {/* Main Workspace Canvas */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-[#F2F6FF]/80 backdrop-blur-lg border-b border-white/80 px-4 sm:px-7 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 h-16 bg-[#F2F6FF]/65 backdrop-blur-md border-b border-white/75 px-4 sm:px-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -1846,16 +1895,25 @@ export function ControlPanelPage({
                           <button
                             type="button"
                             onClick={async () => {
-                              await saveCareer(
-                                { ...career, isOpen: career.isOpen === false },
-                                idx
-                              );
-                              showToast(
-                                'success',
-                                `Role "${career.title}" ${
-                                  career.isOpen === false ? 're-opened' : 'paused'
-                                }.`
-                              );
+                              try {
+                                await saveCareer(
+                                  { ...career, isOpen: career.isOpen === false },
+                                  idx
+                                );
+                                showToast(
+                                  'success',
+                                  `Role "${career.title}" ${
+                                    career.isOpen === false ? 're-opened' : 'paused'
+                                  }.`
+                                );
+                              } catch (err) {
+                                showToast(
+                                  'error',
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Unable to update career visibility.'
+                                );
+                              }
                             }}
                             className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
                               career.isOpen !== false
@@ -1946,6 +2004,18 @@ export function ControlPanelPage({
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (normalizeWhatsappDigits(settingsDraft.whatsappNumber).length < 8) {
+                  showToast('error', 'WhatsApp number must contain at least 8 digits.');
+                  return;
+                }
+                if (settingsDraft.phone.trim().length < 5) {
+                  showToast('error', 'Public phone number must be at least 5 characters.');
+                  return;
+                }
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settingsDraft.email.trim())) {
+                  showToast('error', 'Please enter a valid support email address.');
+                  return;
+                }
                 setSavingSettings(true);
                 try {
                   await saveSettings(settingsDraft);
@@ -2152,77 +2222,84 @@ export function ControlPanelPage({
                 </button>
               </div>
 
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const cleanEmail = newAdminEmail.trim().toLowerCase();
-                  if (!cleanEmail || !cleanEmail.includes('@')) {
-                    showToast('error', 'Enter a valid Google Workspace or Gmail email address.');
-                    return;
-                  }
-                  setAddingAdmin(true);
-                  try {
-                    await addAdminUser(cleanEmail, newAdminName, newAdminRole);
-                    setNewAdminEmail('');
-                    setNewAdminName('');
-                    showToast('success', `Granted Control Panel access to ${cleanEmail}.`);
-                  } catch (err) {
-                    showToast(
-                      'error',
-                      err instanceof Error ? err.message : 'Unable to add admin user.'
-                    );
-                  } finally {
-                    setAddingAdmin(false);
-                  }
-                }}
-                className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-5 space-y-4"
-              >
-                <div>
-                  <h2 className="text-sm font-bold text-[#07133B]">
-                    Authorize a Team Google Account
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Only the emails listed below (plus the primary super admin) can sign in to
-                    this Control Panel.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                  <input
-                    type="email"
-                    required
-                    value={newAdminEmail}
-                    onChange={(e) => setNewAdminEmail(e.target.value)}
-                    placeholder="teammate@gmail.com"
-                    className="sm:col-span-5 h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={newAdminName}
-                    onChange={(e) => setNewAdminName(e.target.value)}
-                    placeholder="Full Name (e.g. Samuel)"
-                    className="sm:col-span-3 h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs"
-                  />
-                  <select
-                    value={newAdminRole}
-                    onChange={(e) =>
-                      setNewAdminRole(e.target.value as 'editor' | 'super_admin')
+              {isSuperAdmin ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const cleanEmail = newAdminEmail.trim().toLowerCase();
+                    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail)) {
+                      showToast('error', 'Enter a valid Google Workspace or Gmail email address.');
+                      return;
                     }
-                    className="sm:col-span-2 h-10 px-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                  >
-                    <option value="editor">Editor</option>
-                    <option value="super_admin">Super Admin</option>
-                  </select>
-                  <button
-                    type="submit"
-                    disabled={addingAdmin}
-                    className="sm:col-span-2 h-10 rounded-xl bg-[#0044FF] hover:bg-[#0032C4] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-                  >
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span>{addingAdmin ? 'Adding...' : 'Approve'}</span>
-                  </button>
+                    setAddingAdmin(true);
+                    try {
+                      await addAdminUser(cleanEmail, newAdminName, newAdminRole);
+                      setNewAdminEmail('');
+                      setNewAdminName('');
+                      showToast('success', `Granted Control Panel access to ${cleanEmail}.`);
+                    } catch (err) {
+                      showToast(
+                        'error',
+                        err instanceof Error ? err.message : 'Unable to add admin user.'
+                      );
+                    } finally {
+                      setAddingAdmin(false);
+                    }
+                  }}
+                  className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-5 space-y-4"
+                >
+                  <div>
+                    <h2 className="text-sm font-bold text-[#07133B]">
+                      Authorize a Team Google Account
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Only the emails listed below (plus the primary super admin) can sign in to
+                      this Control Panel.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <input
+                      type="email"
+                      required
+                      value={newAdminEmail}
+                      onChange={(e) => setNewAdminEmail(e.target.value)}
+                      placeholder="teammate@gmail.com"
+                      className="sm:col-span-5 h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={newAdminName}
+                      onChange={(e) => setNewAdminName(e.target.value)}
+                      placeholder="Full Name (e.g. Samuel)"
+                      className="sm:col-span-3 h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs"
+                    />
+                    <select
+                      value={newAdminRole}
+                      onChange={(e) =>
+                        setNewAdminRole(e.target.value as 'editor' | 'super_admin')
+                      }
+                      className="sm:col-span-2 h-10 px-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                      <option value="editor">Editor</option>
+                      <option value="super_admin">Super Admin</option>
+                    </select>
+                    <button
+                      type="submit"
+                      disabled={addingAdmin}
+                      className="sm:col-span-2 h-10 rounded-xl bg-[#0044FF] hover:bg-[#0032C4] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>{addingAdmin ? 'Adding...' : 'Approve'}</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 text-xs text-slate-600">
+                  Signed in as an authorized editor. Only the Primary Super Admin ({SUPER_ADMIN_EMAIL})
+                  can authorize, pause, or remove team admin accounts.
                 </div>
-              </form>
+              )}
 
               <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] overflow-hidden">
                 <table className="w-full text-left border-collapse">
@@ -2270,26 +2347,49 @@ export function ControlPanelPage({
                             {record.role === 'super_admin' ? 'Super Admin' : 'Editor'}
                           </td>
                           <td className="py-3 px-4">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await toggleAdminUserActive(record);
-                                showToast(
-                                  'success',
-                                  `${record.email} ${record.active ? 'paused' : 'activated'}.`
-                                );
-                              }}
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer ${
-                                record.active
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : 'bg-slate-100 text-slate-600'
-                              }`}
-                            >
-                              {record.active ? 'Active' : 'Paused'}
-                            </button>
+                            {isSuperAdmin ? (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await toggleAdminUserActive(record);
+                                    showToast(
+                                      'success',
+                                      `${record.email} ${record.active ? 'paused' : 'activated'}.`
+                                    );
+                                  } catch (err) {
+                                    showToast(
+                                      'error',
+                                      err instanceof Error
+                                        ? err.message
+                                        : 'Unable to update admin access.'
+                                    );
+                                  }
+                                }}
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer ${
+                                  record.active
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                {record.active ? 'Active' : 'Paused'}
+                              </button>
+                            ) : (
+                              <span
+                                className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                  record.active
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                {record.active ? 'Active' : 'Paused'}
+                              </span>
+                            )}
                           </td>
                           <td className="py-3 px-4 text-right">
-                            {(isSuperAdmin || record.email !== authUser.email?.toLowerCase()) && (
+                            {isSuperAdmin &&
+                              record.email.toLowerCase() !== BOOTSTRAPPED_ADMIN_EMAIL &&
+                              record.email.toLowerCase() !== authUser.email?.toLowerCase() && (
                               <button
                                 type="button"
                                 onClick={() =>

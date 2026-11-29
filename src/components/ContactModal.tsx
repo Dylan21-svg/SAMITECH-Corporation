@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -39,42 +39,50 @@ export function ContactModal({
   onClose,
 }: ContactModalProps) {
   const { settings, services, buildWhatsAppUrl } = useSiteContent();
-  const categoryOptions = Array.from(
-    new Set([
-      ...SERVICE_CATEGORY_OPTIONS,
-      ...services.map((s) => s.contactCategory),
-    ])
+  const categoryOptions = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...SERVICE_CATEGORY_OPTIONS,
+          ...services.map((s) => s.contactCategory),
+        ])
+      ),
+    [services]
   );
-  const resolveCategoryAndMessage = (rawCategory?: string) => {
-    if (!rawCategory) {
-      return { category: categoryOptions[0], prefillMessage: '' };
-    }
-    if (rawCategory.startsWith('Careers:')) {
-      const roleTitle = rawCategory.replace('Careers:', '').trim();
-      return {
-        category: 'Careers & Job Applications',
-        prefillMessage: roleTitle
-          ? `Applying for ${roleTitle}, portfolio/GitHub link & relevant experience: `
-          : '',
+
+  const resolveCategoryAndMessage = useCallback(
+    (rawCategory?: string) => {
+      if (!rawCategory) {
+        return { category: categoryOptions[0], prefillMessage: '' };
+      }
+      if (rawCategory.startsWith('Careers:')) {
+        const roleTitle = rawCategory.replace('Careers:', '').trim();
+        return {
+          category: 'Careers & Job Applications',
+          prefillMessage: roleTitle
+            ? `Applying for ${roleTitle}, portfolio/GitHub link & relevant experience: `
+            : '',
+        };
+      }
+      const legacyCategoryMap: Record<string, string> = {
+        'Software Development': 'Software Services',
+        'Mobile App Development': 'Software Services',
+        'UI/UX Design': 'Software Services',
+        'AI Development & Enablement': 'Software Services',
+        'Product Scope': 'Software Services',
+        'MVP Builder': 'Software Services',
+        'Networking Solutions': 'Network Services',
+        'Cybersecurity Services': 'Cybersecurity',
+        'Authorized Equipment Tracking': 'Tracking',
       };
-    }
-    const legacyCategoryMap: Record<string, string> = {
-      'Software Development': 'Software Services',
-      'Mobile App Development': 'Software Services',
-      'UI/UX Design': 'Software Services',
-      'AI Development & Enablement': 'Software Services',
-      'Product Scope': 'Software Services',
-      'MVP Builder': 'Software Services',
-      'Networking Solutions': 'Network Services',
-      'Cybersecurity Services': 'Cybersecurity',
-      'Authorized Equipment Tracking': 'Tracking',
-    };
-    const normalizedCategory = legacyCategoryMap[rawCategory] ?? rawCategory;
-    const matched = categoryOptions.includes(normalizedCategory)
-      ? normalizedCategory
-      : categoryOptions[0];
-    return { category: matched, prefillMessage: '' };
-  };
+      const normalizedCategory = legacyCategoryMap[rawCategory] ?? rawCategory;
+      const matched = categoryOptions.includes(normalizedCategory)
+        ? normalizedCategory
+        : categoryOptions[0];
+      return { category: matched, prefillMessage: '' };
+    },
+    [categoryOptions]
+  );
 
   const initial = resolveCategoryAndMessage(defaultCategory);
   const [values, setValues] = useState<FormValues>({
@@ -97,7 +105,7 @@ export function ContactModal({
         message: resolved.prefillMessage || prev.message,
       }));
     }
-  }, [defaultCategory, isOpen]);
+  }, [defaultCategory, isOpen, resolveCategoryAndMessage]);
 
   const handleResetAndClose = useCallback(() => {
     setSubmitted(false);

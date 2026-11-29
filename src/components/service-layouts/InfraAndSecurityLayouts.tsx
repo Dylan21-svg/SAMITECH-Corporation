@@ -74,8 +74,8 @@ export function CloudNetworkingLayout({
 
               {/* Inline Dark Spec Bar */}
               <div className="grid grid-cols-3 gap-2.5 sm:gap-4 pt-2 border-t border-white/12 max-w-xl">
-                {service.metrics.map((metric) => (
-                  <div key={metric.label}>
+                {service.metrics.map((metric, idx) => (
+                  <div key={`${metric.label}-${idx}`}>
                     <div className="font-mono text-lg sm:text-2xl font-extrabold text-[#38BDF8] tabular-nums">
                       {metric.value}
                     </div>
@@ -166,7 +166,7 @@ export function CloudNetworkingLayout({
           <div className="divide-y divide-slate-200">
             {service.capabilities.map((cap, index) => (
               <div
-                key={cap.title}
+                key={`${cap.title}-${index}`}
                 className="py-6 sm:py-7 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
               >
                 <div className="md:col-span-1 font-mono text-sm font-extrabold text-[#0284C7] tabular-nums">
@@ -209,7 +209,7 @@ export function CloudNetworkingLayout({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {service.processSteps.map((step, index) => (
               <div
-                key={step.step}
+                key={`${step.step}-${index}`}
                 className="rounded-xl bg-white border border-[#CFE5FF] p-5 space-y-3"
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -226,9 +226,9 @@ export function CloudNetworkingLayout({
 
           {/* Stack Matrix */}
           <div className="pt-4 flex flex-wrap items-center justify-center gap-2.5">
-            {service.techStack.map((tech) => (
+            {service.techStack.map((tech, idx) => (
               <span
-                key={tech}
+                key={`${tech}-${idx}`}
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#CFE5FF] font-mono text-xs font-bold text-[#07133B]"
               >
                 <span
@@ -357,9 +357,9 @@ export function CybersecurityLayout({
                     <span className="text-[#FF5C66] font-bold">OWASP · Zero Trust</span>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
-                    {service.metrics.map((m) => (
+                    {service.metrics.map((m, idx) => (
                       <div
-                        key={m.label}
+                        key={`${m.label}-${idx}`}
                         className="rounded-lg bg-white/5 border border-white/10 p-2 sm:p-2.5 text-center"
                       >
                         <div className="font-mono text-sm sm:text-lg font-extrabold text-white tabular-nums">
@@ -391,7 +391,7 @@ export function CybersecurityLayout({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {service.capabilities.map((cap, index) => (
               <div
-                key={cap.title}
+                key={`${cap.title}-${index}`}
                 className="rounded-2xl bg-[#FAFAFC] border border-slate-200 overflow-hidden hover:border-[#DC0914]/45 transition-colors"
               >
                 <div className="h-1 w-full bg-gradient-to-r from-[#DC0914] to-[#07133B]" aria-hidden="true" />
@@ -422,9 +422,9 @@ export function CybersecurityLayout({
               </h2>
             </div>
             <div className="flex flex-wrap gap-2">
-              {service.techStack.map((tool) => (
+              {service.techStack.map((tool, idx) => (
                 <span
-                  key={tool}
+                  key={`${tool}-${idx}`}
                   className="px-3 py-1.5 rounded-md bg-white/8 border border-white/15 font-mono text-xs text-slate-200"
                 >
                   {tool}
@@ -436,7 +436,7 @@ export function CybersecurityLayout({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {service.processSteps.map((step, index) => (
               <div
-                key={step.step}
+                key={`${step.step}-${index}`}
                 className="rounded-xl bg-white/[0.04] border border-white/12 p-5 space-y-3"
               >
                 <div className="w-8 h-8 rounded-lg bg-[#DC0914] text-white font-mono text-xs font-extrabold flex items-center justify-center">
@@ -569,8 +569,8 @@ export function MaintenanceSupportLayout({
                   </div>
                 </div>
                 <div className="p-3 sm:p-4 grid grid-cols-3 gap-1.5 sm:gap-2 text-center bg-[#07133B] text-white">
-                  {service.metrics.map((m) => (
-                    <div key={m.label} className="rounded-lg bg-white/6 p-2 sm:p-2.5">
+                  {service.metrics.map((m, idx) => (
+                    <div key={`${m.label}-${idx}`} className="rounded-lg bg-white/6 p-2 sm:p-2.5">
                       <div className="font-mono text-xs sm:text-base font-extrabold text-teal-300 tabular-nums">
                         {m.value}
                       </div>
@@ -596,7 +596,7 @@ export function MaintenanceSupportLayout({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {service.capabilities.map((cap, index) => (
               <div
-                key={cap.title}
+                key={`${cap.title}-${index}`}
                 className="rounded-2xl bg-[#F8FAFF] border border-slate-200 hover:border-teal-500/45 p-6 sm:p-7 space-y-3 transition-colors"
               >
                 <div className="font-mono text-xs font-bold text-[#0F766E]">0{index + 1}.</div>
@@ -620,7 +620,7 @@ export function MaintenanceSupportLayout({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {service.processSteps.map((step, index) => (
               <div
-                key={step.step}
+                key={`${step.step}-${index}`}
                 className="rounded-2xl bg-white border border-teal-200/80 p-5 space-y-2.5"
               >
                 <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#0F766E]">
@@ -759,8 +759,8 @@ export function TrackingSupportLayout({
                   </div>
                 </div>
                 <div className="p-3 sm:p-4 grid grid-cols-3 gap-1.5 sm:gap-2 text-center bg-[#07133B] text-white">
-                  {service.metrics.map((m) => (
-                    <div key={m.label} className="rounded-lg bg-white/6 p-2 sm:p-2.5">
+                  {service.metrics.map((m, idx) => (
+                    <div key={`${m.label}-${idx}`} className="rounded-lg bg-white/6 p-2 sm:p-2.5">
                       <div className="font-mono text-xs sm:text-base font-extrabold text-teal-300 tabular-nums">
                         {m.value}
                       </div>
@@ -790,11 +790,11 @@ export function TrackingSupportLayout({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {tiers.map((tier) => {
+            {tiers.map((tier, idx) => {
               const Icon = tier.icon;
               return (
                 <div
-                  key={tier.name}
+                  key={`${tier.name}-${idx}`}
                   className="rounded-2xl bg-[#F8FAFF] border border-slate-200 hover:border-teal-500/50 p-6 flex flex-col justify-between space-y-5 transition-colors"
                 >
                   <div className="space-y-3">
@@ -832,7 +832,7 @@ export function TrackingSupportLayout({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {service.processSteps.map((step, index) => (
               <div
-                key={step.step}
+                key={`${step.step}-${index}`}
                 className="rounded-2xl bg-white border border-teal-200/80 p-5 space-y-2.5"
               >
                 <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#0F766E]">

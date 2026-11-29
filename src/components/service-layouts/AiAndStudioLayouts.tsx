@@ -54,8 +54,8 @@ export function DedicatedTeamsLayout({
               </p>
 
               <div className="grid grid-cols-3 gap-3 pt-1">
-                {service.metrics.map((m) => (
-                  <div key={m.label} className="rounded-xl bg-white border border-orange-200/80 p-3.5">
+                {service.metrics.map((m, idx) => (
+                  <div key={`${m.label}-${idx}`} className="rounded-xl bg-white border border-orange-200/80 p-3.5">
                     <div className="font-mono text-lg sm:text-xl font-extrabold text-[#EA580C] tabular-nums">
                       {m.value}
                     </div>
@@ -105,9 +105,9 @@ export function DedicatedTeamsLayout({
                 </div>
 
                 <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {podRoles.map((item) => (
+                  {podRoles.map((item, idx) => (
                     <div
-                      key={item.role}
+                      key={`${item.role}-${idx}`}
                       className="rounded-xl bg-[#FFFBF7] border border-orange-100 p-3.5 space-y-1"
                     >
                       <div className="text-xs font-extrabold text-[#07133B]">{item.role}</div>
@@ -139,9 +139,9 @@ export function DedicatedTeamsLayout({
               </p>
             </div>
             <div className="flex flex-wrap gap-2 lg:max-w-xs lg:justify-end">
-              {service.techStack.map((tech) => (
+              {service.techStack.map((tech, idx) => (
                 <span
-                  key={tech}
+                  key={`${tech}-${idx}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-xs font-semibold text-white"
                 >
                   <span
@@ -159,7 +159,7 @@ export function DedicatedTeamsLayout({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {service.capabilities.slice(1).map((cap, index) => (
               <div
-                key={cap.title}
+                key={`${cap.title}-${index}`}
                 className="rounded-2xl bg-[#FFFBF7] border border-orange-200/70 p-6 space-y-2.5"
               >
                 <div className="font-mono text-xs font-bold text-[#EA580C]">0{index + 2}.</div>
@@ -184,7 +184,7 @@ export function DedicatedTeamsLayout({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {service.processSteps.map((step, index) => (
               <div
-                key={step.step}
+                key={`${step.step}-${index}`}
                 className="rounded-2xl bg-white border border-slate-200 p-6 flex items-start gap-4"
               >
                 <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 text-[#EA580C] font-mono text-sm font-extrabold flex items-center justify-center shrink-0">

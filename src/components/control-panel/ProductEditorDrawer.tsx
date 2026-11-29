@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import type { SamitechProduct } from '../../data/productsData';
-import { SAMITECH_MEDIA_LIBRARY } from '../../lib/mediaAssets';
+import { getMediaAssetSrc } from '../../lib/mediaAssets';
 import { MediaFieldPicker } from './MediaFieldPicker';
 
 interface ProductEditorDrawerProps {
@@ -18,7 +18,7 @@ const CATEGORY_MAP: Record<SamitechProduct['category'], string> = {
 };
 
 export function createBlankProduct(): SamitechProduct {
-  const defaultImg = SAMITECH_MEDIA_LIBRARY[0].src;
+  const defaultImg = getMediaAssetSrc('starlink-kit');
   return {
     id: `product-${Date.now()}`,
     sku: `SMT-HW-${Math.floor(10 + Math.random() * 89)}`,
@@ -59,12 +59,12 @@ export function createBlankProduct(): SamitechProduct {
     ],
     includedVisuals: [
       { title: 'Main Kit', image: defaultImg },
-      { title: 'Install Option', image: SAMITECH_MEDIA_LIBRARY[11].src },
+      { title: 'Install Option', image: getMediaAssetSrc('tech-install') },
     ],
     promoBanner: {
       title: 'Deploy With Confidence',
       subtitle: 'Order today with optional installation anywhere in Cameroon.',
-      image: SAMITECH_MEDIA_LIBRARY[2].src,
+      image: getMediaAssetSrc('starlink-dish'),
     },
     faqs: [
       {
@@ -96,14 +96,18 @@ export function ProductEditorDrawer({
     setError(null);
   }, [initialProduct]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) {
-      setError('Product name is required.');
+    if (!form.name.trim() || !form.sku.trim() || !form.priceAmount.trim()) {
+      setError('Product name, SKU code, and display price are required.');
       return;
     }
     if (!form.shortDesc.trim() || !form.longDescription.trim()) {
       setError('Please enter both short description and full product overview.');
+      return;
+    }
+    if (!form.image.trim()) {
+      setError('Primary product photo is required.');
       return;
     }
     setError(null);
@@ -113,6 +117,13 @@ export function ProductEditorDrawer({
         ...form,
         imageAlt: form.imageAlt.trim() || form.name.trim(),
         categoryLabel: CATEGORY_MAP[form.category],
+        promoBanner: {
+          title: form.promoBanner.title.trim() || 'Deploy With Confidence',
+          subtitle:
+            form.promoBanner.subtitle.trim() ||
+            'Order today with optional installation anywhere in Cameroon.',
+          image: form.promoBanner.image.trim() || form.image.trim(),
+        },
         specs: form.specs.filter((s) => s.trim().length > 0),
         heroHighlights: form.heroHighlights.filter((s) => s.trim().length > 0),
         aboutBullets: form.aboutBullets.filter((s) => s.trim().length > 0),

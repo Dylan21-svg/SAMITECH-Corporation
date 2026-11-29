@@ -6,7 +6,7 @@ import type { ProjectFilterId, ShowcaseProject } from '../../data/projectsData';
 import type { FaqItem } from '../../data/samitechData';
 import type { ServiceDetail, ServiceGroup } from '../../data/servicesCatalog';
 import type { TeamMember } from '../../data/teamData';
-import { SAMITECH_MEDIA_LIBRARY } from '../../lib/mediaAssets';
+import { getMediaAssetSrc } from '../../lib/mediaAssets';
 import { MediaFieldPicker } from './MediaFieldPicker';
 
 // ---------------------------------------------------------------------------
@@ -25,7 +25,7 @@ function EditorDrawerShell({
   kicker: string;
   title: string;
   onClose: () => void;
-  onSave: (e: React.FormEvent) => void;
+  onSave: (e: React.SyntheticEvent) => void;
   saving: boolean;
   error: string | null;
   children: React.ReactNode;
@@ -94,7 +94,7 @@ function EditorDrawerShell({
 // ---------------------------------------------------------------------------
 
 export function createBlankService(count = 6): ServiceDetail {
-  const defaultImg = SAMITECH_MEDIA_LIBRARY[6].src;
+  const defaultImg = getMediaAssetSrc('software-floor');
   const numStr = String(count + 1).padStart(2, '0');
   return {
     slug: `service-${Date.now()}`,
@@ -167,10 +167,14 @@ export function ServiceEditorDrawer({
     setError(null);
   }, [initialService]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!form.title.trim() || !form.shortDesc.trim()) {
       setError('Service title and short summary are required.');
+      return;
+    }
+    if (!form.image.trim()) {
+      setError('Service showcase photo is required.');
       return;
     }
     setError(null);
@@ -178,9 +182,16 @@ export function ServiceEditorDrawer({
     try {
       await onSave({
         ...form,
+        number: form.number.trim() || '01',
+        groupLabel: form.groupLabel.trim() || 'Technology Services',
+        tagline: form.tagline.trim() || form.shortDesc.trim().slice(0, 200),
+        heroTitle: form.heroTitle.trim() || form.title.trim(),
         heroAccent: form.heroAccent.trim() || form.title.trim(),
         heroDescription: form.heroDescription.trim() || form.shortDesc.trim(),
+        timelineLabel: form.timelineLabel.trim() || '1 to 4 Weeks',
+        engagementModel: form.engagementModel.trim() || 'Fixed Scope or Retainer',
         contactCategory: form.contactCategory.trim() || form.title.trim(),
+        accentColor: form.accentColor.trim().length >= 4 ? form.accentColor.trim() : '#003BFF',
         imageAlt: form.imageAlt.trim() || form.title.trim(),
         offerings: form.offerings.filter((o) => o.trim().length > 0),
         deliverables: form.deliverables.filter((d) => d.trim().length > 0),
@@ -430,7 +441,7 @@ export function ServiceEditorDrawer({
 // ---------------------------------------------------------------------------
 
 export function createBlankProject(): ShowcaseProject {
-  const defaultImg = SAMITECH_MEDIA_LIBRARY[14].src;
+  const defaultImg = getMediaAssetSrc('proj-campuspro');
   return {
     id: `project-${Date.now()}`,
     title: '',
@@ -475,10 +486,14 @@ export function ProjectEditorDrawer({
     setError(null);
   }, [initialProject]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!form.title.trim() || !form.summary.trim()) {
       setError('Project title and summary are required.');
+      return;
+    }
+    if (!form.image.trim()) {
+      setError('Project cover screenshot is required.');
       return;
     }
     setError(null);
@@ -486,6 +501,13 @@ export function ProjectEditorDrawer({
     try {
       await onSave({
         ...form,
+        sector: form.sector.trim() || 'Software & Cloud',
+        location: form.location.trim() || 'Cameroon',
+        year:
+          form.year.trim().length >= 2
+            ? form.year.trim()
+            : String(new Date().getFullYear()),
+        serviceCategory: form.serviceCategory.trim() || 'Software Services',
         imageAlt: form.imageAlt.trim() || form.title.trim(),
         challenge: form.challenge.trim() || form.summary.trim(),
         solution: form.solution.trim() || form.summary.trim(),
@@ -689,7 +711,7 @@ export function ProjectEditorDrawer({
 // ---------------------------------------------------------------------------
 
 export function createBlankTeamMember(): TeamMember {
-  const defaultImg = SAMITECH_MEDIA_LIBRARY[20].src;
+  const defaultImg = getMediaAssetSrc('team-samuel');
   return {
     id: `member-${Date.now()}`,
     executiveTitle: 'ENGINEER',
@@ -753,26 +775,45 @@ export function TeamMemberEditorDrawer({
     setError(null);
   }, [initialMember]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.role.trim()) {
       setError('Full name and role title are required.');
+      return;
+    }
+    if (!form.bio.trim() && !form.aboutMe.trim()) {
+      setError('Please enter a bio summary or full About Me biography.');
+      return;
+    }
+    if (!form.image.trim()) {
+      setError('Profile portrait photo is required.');
+      return;
+    }
+    if (form.email.trim().length < 3 || form.phone.trim().length < 5) {
+      setError('Please provide a valid contact email and phone number.');
       return;
     }
     const nameParts = form.name.trim().split(' ');
     const defaultAccent = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
     const defaultFirst =
       nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : form.name.trim();
+    const resolvedBio = (form.bio.trim() || form.aboutMe.trim()).slice(0, 1000);
+    const resolvedAbout = (form.aboutMe.trim() || form.bio.trim()).slice(0, 2400);
 
     setError(null);
     setSaving(true);
     try {
       await onSave({
         ...form,
+        executiveTitle: form.executiveTitle.trim() || 'MEMBER',
         firstNamePart: form.firstNamePart.trim() || defaultFirst,
         accentNamePart: form.accentNamePart.trim() || defaultAccent,
+        heroTagline: form.heroTagline.trim() || resolvedBio.slice(0, 400),
+        focusLabel: form.focusLabel.trim() || form.role.trim(),
+        location: form.location.trim() || 'Cameroon',
         imageAlt: form.imageAlt.trim() || form.name.trim(),
-        aboutMe: form.aboutMe.trim() || form.bio.trim(),
+        bio: resolvedBio,
+        aboutMe: resolvedAbout,
         specialties: form.specialties.filter((s) => s.trim().length > 0),
         skills: form.skills.filter((s) => s.trim().length > 0),
         languages: form.languages.filter((s) => s.trim().length > 0),
@@ -986,7 +1027,7 @@ export function createBlankCommunity(count = 3): SamitechCommunity {
     description: '',
     highlights: ['Practical field insights', 'Direct mentor & peer collaboration'],
     accentColor: '#003BFF',
-    image: SAMITECH_MEDIA_LIBRARY[23].src,
+    image: getMediaAssetSrc('brand-logo'),
     imageAlt: 'SAMITECH Community Emblem',
     imageFit: 'contain',
     imageBg: '#070E24',
@@ -1015,10 +1056,10 @@ export function CommunityEditorDrawer({
     setError(null);
   }, [initialCommunity]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.url.trim()) {
-      setError('Community name and destination URL are required.');
+    if (!form.name.trim() || !form.subtitle.trim() || !form.description.trim() || !form.url.trim()) {
+      setError('Community name, subtitle, description, and destination URL are required.');
       return;
     }
     setError(null);
@@ -1026,7 +1067,11 @@ export function CommunityEditorDrawer({
     try {
       await onSave({
         ...form,
-        imageAlt: form.imageAlt || form.name,
+        number: form.number.trim() || '01',
+        ctaLabel: form.ctaLabel.trim() || 'Join Community',
+        domainOrHandle: form.domainOrHandle.trim() || form.url.trim().slice(0, 120),
+        accentColor: form.accentColor.trim().length >= 4 ? form.accentColor.trim() : '#003BFF',
+        imageAlt: form.imageAlt?.trim() || form.name.trim(),
         highlights: form.highlights.filter((h) => h.trim().length > 0),
       });
       onClose();
@@ -1198,10 +1243,16 @@ export function CareerEditorDrawer({
     setError(null);
   }, [initialCareer]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.summary.trim()) {
-      setError('Role title and summary are required.');
+    if (
+      !form.title.trim() ||
+      !form.summary.trim() ||
+      !form.department.trim() ||
+      !form.location.trim() ||
+      !form.type.trim()
+    ) {
+      setError('Role title, department, location, type, and overview summary are required.');
       return;
     }
     setError(null);
@@ -1335,10 +1386,10 @@ export function FaqEditorDrawer({
     setError(null);
   }, [initialFaq]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
-    if (!form.question.trim() || !form.answer.trim()) {
-      setError('Both question and answer are required.');
+    if (form.question.trim().length < 3 || form.answer.trim().length < 3) {
+      setError('Both question and answer must be at least 3 characters.');
       return;
     }
     setError(null);
