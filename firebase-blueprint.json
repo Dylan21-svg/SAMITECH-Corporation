@@ -24,6 +24,9 @@
         "careerPerks": { "type": "array" },
         "privacyPolicySections": { "type": "array" },
         "termsOfServiceSections": { "type": "array" },
+        "legalNoticeSections": { "type": "array" },
+        "refundWarrantySections": { "type": "array" },
+        "cookiePolicySections": { "type": "array" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -414,6 +417,168 @@
         "assets",
         "updatedAt"
       ]
+    },
+    "SiteInquiry": {
+      "title": "SiteInquiry",
+      "description": "Public contact form or consultation inquiry submitted via Contact Page or Contact Modal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "source": { "type": "string", "enum": ["contact-page", "contact-modal"] },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "company": { "type": "string", "maxLength": 140 },
+        "serviceCategory": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["new", "in_progress", "resolved"] },
+        "adminNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "source",
+        "fullName",
+        "email",
+        "serviceCategory",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CareerApplication": {
+      "title": "CareerApplication",
+      "description": "Candidate job or internship application with CV attachment and track responses.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "roleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "roleTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "portfolioUrl": { "type": "string", "maxLength": 300 },
+        "trackAnswerOne": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "trackAnswerTwo": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "availability": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "coverNote": { "type": "string", "maxLength": 1500 },
+        "cvFileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "cvUrl": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["submitted", "shortlisted", "interview", "rejected"] },
+        "reviewerNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "roleId",
+        "roleTitle",
+        "fullName",
+        "email",
+        "phone",
+        "city",
+        "trackAnswerOne",
+        "trackAnswerTwo",
+        "availability",
+        "cvFileName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackingCase": {
+      "title": "TrackingCase",
+      "description": "Authorized Equipment Tracking case with ownership proof receipt and MTN Mobile Money intake.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "category": { "type": "string", "enum": ["smartphones", "laptops", "vehicles", "iot"] },
+        "categoryLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "feeLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "deviceModel": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "serialOrImei": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "lastSeenLocation": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "incidentDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "incidentDetails": { "type": "string", "minLength": 10, "maxLength": 2400 },
+        "proofType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "proofFileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "proofUrl": { "type": "string", "maxLength": 600 },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "callbackPhone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "momoNumber": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "paymentStatus": { "type": "string", "enum": ["pending", "verified", "refunded"] },
+        "recoveryStage": {
+          "type": "string",
+          "enum": ["intake_received", "ownership_verified", "active_trace", "law_enforcement", "recovered", "closed"]
+        },
+        "operatorNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "category",
+        "categoryLabel",
+        "feeLabel",
+        "deviceModel",
+        "serialOrImei",
+        "lastSeenLocation",
+        "incidentDate",
+        "incidentDetails",
+        "proofType",
+        "proofFileName",
+        "ownerName",
+        "ownerEmail",
+        "callbackPhone",
+        "momoNumber",
+        "paymentStatus",
+        "recoveryStage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductOrder": {
+      "title": "ProductOrder",
+      "description": "Hardware cart order or custom quote dispatched from the Products Cart Drawer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "deliveryCity": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 1200 },
+        "items": { "type": "array" },
+        "totalItems": { "type": "number" },
+        "fixedSubtotalXaf": { "type": "number" },
+        "hasQuoteItems": { "type": "boolean" },
+        "installationRequested": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["new", "confirmed", "dispatched", "completed", "cancelled"] },
+        "installationStatus": { "type": "string", "enum": ["not_needed", "pending_schedule", "scheduled", "installed"] },
+        "scheduledDate": { "type": "string", "maxLength": 60 },
+        "fulfillmentNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "customerName",
+        "customerPhone",
+        "deliveryCity",
+        "items",
+        "totalItems",
+        "fixedSubtotalXaf",
+        "hasQuoteItems",
+        "installationRequested",
+        "status",
+        "installationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -456,6 +621,22 @@
     "/site_backups/{backupId}": {
       "schema": { "$ref": "#/entities/SiteBackup" },
       "description": "Admin-only full project snapshot and media asset cloud manifest."
+    },
+    "/site_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/SiteInquiry" },
+      "description": "Public contact form and consultation inquiries."
+    },
+    "/career_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/CareerApplication" },
+      "description": "Candidate job and internship applications."
+    },
+    "/tracking_cases/{caseId}": {
+      "schema": { "$ref": "#/entities/TrackingCase" },
+      "description": "Authorized equipment tracking intake cases."
+    },
+    "/product_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/ProductOrder" },
+      "description": "Hardware cart orders and custom quote requests."
     }
   }
 }

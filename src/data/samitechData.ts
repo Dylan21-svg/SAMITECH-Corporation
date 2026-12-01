@@ -546,49 +546,118 @@ export const DEFAULT_CAREER_PERKS: CareerPerkItem[] = [
   },
 ];
 
+export const COMPANY_LEGAL_DISCLOSURES = {
+  effectiveDate: 'January 1, 2021 (Updated November 2026)',
+  jurisdiction: 'Republic of Cameroon · OHADA Commercial Law Framework',
+  disputeVenue: 'Buea & Douala Commercial Venues, Republic of Cameroon',
+  publishingDirector: 'Executive Management · SAMITECH Corporation',
+  securityDisclosureEmail: 'samitech237@gmail.com',
+  dataRetentionSummary:
+    'Project inquiries, hardware order logs, recruitment CVs, and tracking verification documents are access-restricted and purged upon written request.',
+} as const;
+
+export const DEFAULT_LEGAL_NOTICE_SECTIONS: LegalPolicySection[] = [
+  {
+    id: 'corporate-identity',
+    title: '01. Corporate Identity & Publishing Responsibility',
+    summary:
+      'samitech237.com is operated by SAMITECH Corporation, a technology engineering, networking, cybersecurity, and hardware supply enterprise founded in 2021 in Cameroon.',
+    bullets: [
+      'Legal Operating Name: SAMITECH Corporation (brand mark: SAMITECH).',
+      'Headquarters & Regional Operations: Buea, South West Region, Republic of Cameroon, with nationwide engineering dispatch across Douala, Yaoundé, Limbe, and remote global client delivery.',
+      'Direct Official Channels: Email samitech237@gmail.com · Phone & WhatsApp Business +237 6 95 20 03 61 · Web https://samitech237.com.',
+      'Publication Oversight: Website technical content, hardware listings, and compliance notices are maintained by authorized SAMITECH Corporation leadership.',
+    ],
+  },
+  {
+    id: 'regulated-activities',
+    title: '02. Engineering Divisions & Regulated Services',
+    summary:
+      'SAMITECH Corporation delivers four core operational divisions, each subject to written statements of work, manufacturer terms, or lawful ownership verification.',
+    bullets: [
+      'Custom Software, Web, Mobile & AI Platforms: Scoped milestone delivery, API integration, and SLA maintenance contracts.',
+      'Enterprise Connectivity & Hardware Supply: Starlink Business/Standard deployments, MikroTik hotspot routing, structured fiber/LAN builds, CCTV surveillance packs, and turnkey school/enterprise computer labs.',
+      'Cybersecurity & Managed NOC Support: Vulnerability assessments, hardened network configurations, and 24/7 operational monitoring.',
+      'Authorized Equipment Tracking Desk: Lawful recovery coordination strictly for verified owners of lost or stolen devices and registered assets.',
+    ],
+  },
+  {
+    id: 'intellectual-property',
+    title: '03. Intellectual Property & Third-Party Trademarks',
+    summary:
+      'All original trademarks, brand marks, UI copy, photography, architectural diagrams, and custom software showcased on samitech237.com remain the property of SAMITECH Corporation or respective client/open-source licensors.',
+    bullets: [
+      'Unauthorized reproduction, scraping, or commercial misrepresentation of SAMITECH branding, logo assets, or documentation is strictly prohibited.',
+      'Third-party hardware names referenced in catalog compatibility specs (such as Starlink®, MikroTik®, Hikvision®, Ubiquiti®) remain the registered trademarks of their respective manufacturers.',
+      'Client custom software intellectual property transfers strictly per signed project agreements and final milestone settlement.',
+    ],
+  },
+  {
+    id: 'hosting-security',
+    title: '04. Cloud Infrastructure & Responsible Security Disclosure',
+    summary:
+      'This platform runs on encrypted HTTPS/TLS cloud hosting backed by Google Cloud / Firebase database and object storage isolation.',
+    bullets: [
+      'Public visitors submit inquiries, orders, career CVs, and tracking intakes over encrypted transport; administrative review is strictly restricted to verified SAMITECH team accounts.',
+      'Responsible Vulnerability Disclosure: Security researchers discovering potential issues on samitech237.com are invited to report findings confidentially to samitech237@gmail.com before public disclosure.',
+    ],
+  },
+  {
+    id: 'governing-law',
+    title: '05. Governing Law & Dispute Resolution',
+    summary:
+      'Use of samitech237.com and commercial engagements executed with SAMITECH Corporation are governed by the laws of the Republic of Cameroon and applicable OHADA Uniform Acts.',
+    bullets: [
+      'Parties agree to attempt good-faith amicable resolution directly with the SAMITECH Compliance & Operations Desk before initiating formal legal proceedings.',
+      'Unresolved commercial disputes fall within the competent courts of Buea / Douala, Republic of Cameroon, unless a written enterprise contract specifies arbitration.',
+    ],
+  },
+];
+
 export const DEFAULT_PRIVACY_POLICY_SECTIONS: LegalPolicySection[] = [
   {
     id: 'data-collected',
-    title: '1. Information We Collect',
+    title: '01. Information We Collect',
     summary:
-      'SAMITECH Corporation only collects personal and technical information that you voluntarily submit when requesting engineering services, applying for internships/careers, ordering hardware, or opening an Authorized Equipment Tracking case.',
+      'SAMITECH Corporation only collects personal and technical information that you voluntarily submit when requesting engineering services, placing hardware orders, applying for internships/careers, or opening an Authorized Equipment Tracking case.',
     bullets: [
       'Contact & Quote Inquiries: Full name, work email, organization name, service category, and project scope notes.',
+      'Multi-Item Hardware Cart & Orders: Customer name, phone/WhatsApp number, delivery city/neighborhood, optional email, selected SKU quantities, installation preferences, and site notes.',
       'Careers & Internship Applications: Applicant contact details, GitHub/portfolio links, CV or resume documents (PDF/DOC/DOCX), and department track responses.',
       'Authorized Equipment Tracking: Equipment category, manufacturer/model, serial number or IMEI, last-known location/date, proof-of-ownership documentation (purchase receipt or packaging photo), and MTN Mobile Money payer number for intake processing.',
-      'Technical Operations Data: Minimal session or Firebase Storage metadata strictly required to upload and verify submitted files securely.',
     ],
   },
   {
     id: 'data-usage',
-    title: '2. How Your Information Is Used',
+    title: '02. How Your Information Is Used',
     summary:
-      'Submitted records are used strictly to deliver requested engineering work, evaluate internship candidates, fulfill hardware orders, or coordinate legitimate equipment recovery.',
+      'Submitted records are used strictly to deliver requested engineering work, confirm and install hardware orders, evaluate internship candidates, or coordinate legitimate equipment recovery.',
     bullets: [
       'Respond to software, networking, Starlink, CCTV, and IT maintenance requests via email, phone, or WhatsApp.',
+      'Confirm hardware inventory, dispatch deliveries, and schedule certified field technicians for requested on-site installations.',
       'Review technical qualifications and schedule interviews for SAMITECH engineering & networking cohorts.',
       'Authenticate lawful asset ownership before initiating carrier, telemetry, or law enforcement recovery coordination.',
-      'SAMITECH Corporation never sells, rents, or trades client inquiries, CVs, ownership documents, or phone numbers to third-party advertisers or data brokers.',
+      'SAMITECH Corporation never sells, rents, or trades client inquiries, hardware orders, CVs, ownership documents, or phone numbers to third-party advertisers or data brokers.',
     ],
   },
   {
     id: 'retention-security',
-    title: '3. Storage, Security & Retention',
+    title: '03. Storage, Security & Retention',
     summary:
-      'Uploads and administrative data are stored using role-restricted Google Cloud / Firebase infrastructure with explicit administrative access controls.',
+      'Uploads and operational records are stored using role-restricted Google Cloud / Firebase infrastructure with explicit administrative access controls and server-side validation rules.',
     bullets: [
-      'Project and general inquiry records are retained only as long as needed for active consultations and statutory accounting.',
+      'Project inquiries and hardware fulfillment orders are retained only as long as needed for active consultations, warranty servicing, and statutory accounting.',
       'Internship CVs and portfolio records from unselected cohorts are periodically purged or deleted earlier upon written candidate request.',
       'Ownership verification documents (receipts, IMEI records) are restricted to authorized operations personnel handling the recovery case and law enforcement requests when legally required.',
     ],
   },
   {
     id: 'user-rights',
-    title: '4. Your Rights & Data Requests',
+    title: '04. Your Rights & Data Requests',
     summary:
-      'You may request access, correction, or deletion of your submitted inquiry, application, or case files at any time.',
+      'You may request access, correction, or deletion of your submitted inquiry, hardware order contact record, application, or case files at any time.',
     bullets: [
-      'Contact samitech237@gmail.com or +237 6 95 20 03 61 with your reference ID to request an export or permanent deletion.',
+      'Contact samitech237@gmail.com or +237 6 95 20 03 61 with your reference ID (SAM-INQ-*, SAM-ORD-*, SAM-APP-*, or SAM-TRK-*) to request an export or permanent deletion.',
       'Consent may be withdrawn before service execution begins by notifying our operations desk directly.',
     ],
   },
@@ -597,18 +666,18 @@ export const DEFAULT_PRIVACY_POLICY_SECTIONS: LegalPolicySection[] = [
 export const DEFAULT_TERMS_OF_SERVICE_SECTIONS: LegalPolicySection[] = [
   {
     id: 'engineering-scope',
-    title: '1. Engineering, Software & Hardware Engagements',
+    title: '01. Engineering, Software & Hardware Engagements',
     summary:
       'All custom software platforms, UI/UX engagements, Starlink and LAN/WAN deployments, CCTV security systems, and computer lab setups delivered by SAMITECH Corporation are governed by written scope agreements, milestone schedules, and acceptance criteria.',
     bullets: [
-      'Quoted pricing in XAF (FCFA) or USD covers the exact deliverables listed in your invoice or Statement of Work.',
+      'Quoted pricing in XAF (FCFA) or USD covers the exact deliverables listed in your invoice, confirmed cart order, or Statement of Work.',
       'Hardware warranties follow manufacturer and SAMITECH installation terms documented at delivery.',
       'Optional Managed NOC, CI/CD, and 24/7 SLA maintenance retainers operate under separate ongoing service agreements.',
     ],
   },
   {
     id: 'authorized-tracking-rules',
-    title: '2. Authorized Equipment Tracking & Anti-Fraud Policy',
+    title: '02. Authorized Equipment Tracking & Anti-Fraud Policy',
     summary:
       'Authorized Equipment Tracking is strictly limited to verified owners of lost or stolen smartphones, tablets, laptops, workstations, IoT trackers, or registered motor vehicles.',
     bullets: [
@@ -619,7 +688,7 @@ export const DEFAULT_TERMS_OF_SERVICE_SECTIONS: LegalPolicySection[] = [
   },
   {
     id: 'momo-refunds',
-    title: '3. MTN Mobile Money Intake Fees & Refund Terms',
+    title: '03. MTN Mobile Money Intake Fees & Refund Terms',
     summary:
       'Tracking case initiation and hardware procurement deposits processed via MTN Mobile Money (MoMo) are verified against the provided client phone number and case reference.',
     bullets: [
@@ -630,12 +699,101 @@ export const DEFAULT_TERMS_OF_SERVICE_SECTIONS: LegalPolicySection[] = [
   },
   {
     id: 'internships-ip',
-    title: '4. Internships, Open Resources & Intellectual Property',
+    title: '04. Internships, Website Acceptable Use & IP',
     summary:
-      'SAMITECH career applications, technical guides, and client platforms respect clear intellectual property boundaries.',
+      'SAMITECH career applications, technical guides, and client portals enforce clear intellectual property and acceptable-use boundaries.',
     bullets: [
       'Submitting an internship application grants SAMITECH reviewers permission to evaluate your attached CV, portfolio repositories, and track assessment answers.',
+      'Automated scraping, denial-of-service probing, unauthorized Control Panel access attempts, or spam submissions are strictly prohibited.',
       'Client custom software intellectual property transfers in accordance with final milestone settlement.',
+    ],
+  },
+];
+
+export const DEFAULT_WARRANTY_REFUND_SECTIONS: LegalPolicySection[] = [
+  {
+    id: 'pricing-quotes',
+    title: '01. Hardware Pricing, XAF Invoices & Cart Orders',
+    summary:
+      'Submitting a multi-item hardware cart on samitech237.com generates an order reference (SAM-ORD-*) for rapid verification via WhatsApp and phone before final payment.',
+    bullets: [
+      'Fixed-price items list transparent unit amounts in XAF (FCFA); enterprise wireless links, warehouse CCTV packs, and turnkey school labs marked "Request Quote" receive itemized site-survey pricing.',
+      'Final totals including inter-city freight, mounting poles, trenching, or optional installation labor are confirmed in writing prior to dispatch or MoMo/bank payment.',
+    ],
+  },
+  {
+    id: 'delivery-installation',
+    title: '02. Delivery Timelines & On-Site Installation',
+    summary:
+      'SAMITECH supplies and installs Starlink kits, MikroTik hotspots, CCTV packs, and pre-configured workstations across Buea, Douala, Yaoundé, Limbe, and nationwide Cameroon.',
+    bullets: [
+      'Same-day or 24-hour handover is typically available in Buea and Douala for in-stock hardware; inter-city courier delivery is scheduled upon confirmation.',
+      'For orders selecting "With Installation", our engineering coordinator schedules a deployment date and confirms roof/mast access, power stability, and local security.',
+    ],
+  },
+  {
+    id: 'warranty-coverage',
+    title: '03. Hardware & Workmanship Warranty Coverage',
+    summary:
+      'Supplied equipment carries applicable manufacturer hardware warranties alongside SAMITECH installation workmanship assurance.',
+    bullets: [
+      'Installation Workmanship (90 Days): Covers weatherproof outdoor cabling terminations, PoE injector alignment, bracket mounting, and initial MikroTik/CCTV firmware configuration performed by SAMITECH technicians.',
+      'Manufacturer Hardware Warranty: Defective hardware units are diagnosed by our Buea lab for warranty replacement or authorized service routing per manufacturer rules.',
+      'Exclusions: Warranty does not cover electrical surges on unprotected grids lacking UPS/surge arrestors, lightning strikes, liquid ingress from third-party alterations, or customer-modified firmware/passwords.',
+    ],
+  },
+  {
+    id: 'returns-refunds',
+    title: '04. Returns, DOA Replacements & Refund Eligibility',
+    summary:
+      'Refund and exchange eligibility balances buyer protection with hardware activation realities.',
+    bullets: [
+      '7-Day Dead-on-Arrival (DOA) Check: Hardware exhibiting factory defects within 7 calendar days of delivery—with intact serial seals and original packaging—qualifies for priority diagnostic swap or refund.',
+      'Non-Returnable Activated Items: Starlink terminals already activated/registered to a customer account, cut-to-length bulk cabling, and completed custom software milestones cannot be returned once activated or accepted.',
+      'MTN MoMo Refunds: Approved hardware or tracking intake refunds are returned directly to the originating MTN Mobile Money account or bank instrument within 2–5 business days.',
+    ],
+  },
+];
+
+export const DEFAULT_COOKIE_POLICY_SECTIONS: LegalPolicySection[] = [
+  {
+    id: 'essential-storage',
+    title: '01. Strictly Necessary Local Storage (Hardware Cart)',
+    summary:
+      'SAMITECH Corporation uses minimal browser localStorage strictly to keep interactive shopping features working without requiring public visitor accounts.',
+    bullets: [
+      'Cart Persistence Key (samitech_cart_v1): Stores your selected hardware products, unit quantities, and installation checkboxes locally on your device as you browse between pages.',
+      'No Personal PII Required to Browse: Cart items stored locally remain on your device until you submit an order or clear your cart.',
+    ],
+  },
+  {
+    id: 'auth-session-storage',
+    title: '02. Administrative Authentication & Security Storage',
+    summary:
+      'Session cookies and IndexedDB tokens are used exclusively for authorized SAMITECH team sign-in and spam/abuse protection.',
+    bullets: [
+      'Firebase Authentication Tokens: Set only when an authorized administrator signs in via Google on the restricted Control Panel route (/control-panel).',
+      'Public visitors browsing the website, catalog, careers, or services do not receive authentication tracking cookies.',
+    ],
+  },
+  {
+    id: 'no-ad-trackers',
+    title: '03. Zero Third-Party Advertising or Retargeting Cookies',
+    summary:
+      'samitech237.com respects visitor privacy across Cameroon and international regions.',
+    bullets: [
+      'We do not load third-party behavioral ad pixels, cross-site tracking cookies, or data-broker scripts.',
+      'External links (such as WhatsApp Business wa.me links or Google Maps directions) operate under the policies of those external platforms once you leave samitech237.com.',
+    ],
+  },
+  {
+    id: 'managing-storage',
+    title: '04. Managing or Clearing Your Browser Storage',
+    summary:
+      'You remain in full control of local storage and cookies in your web browser at all times.',
+    bullets: [
+      'You can empty your hardware selections directly inside the Cart Drawer ("Clear" button) or wipe site data via your browser Privacy & Site Settings.',
+      'Disabling browser storage will not block reading public pages, though multi-item cart selections may reset upon page reload.',
     ],
   },
 ];

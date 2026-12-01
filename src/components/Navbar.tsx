@@ -26,8 +26,11 @@ export type AppPage =
   | 'communities'
   | 'projects'
   | 'contact'
+  | 'legal'
   | 'privacy'
   | 'terms'
+  | 'warranty-refunds'
+  | 'cookies'
   | 'control-panel';
 
 interface NavbarProps {

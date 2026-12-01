@@ -4,9 +4,11 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Loader2,
   Mail,
   MapPin,
   Phone,
+  RefreshCw,
   Send,
   X,
 } from 'lucide-react';
@@ -38,7 +40,7 @@ export function ContactModal({
   defaultCategory,
   onClose,
 }: ContactModalProps) {
-  const { settings, services, buildWhatsAppUrl } = useSiteContent();
+  const { settings, services, buildWhatsAppUrl, submitInquiry } = useSiteContent();
   const categoryOptions = useMemo(
     () =>
       Array.from(
@@ -93,6 +95,9 @@ export function ContactModal({
     message: initial.prefillMessage,
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [ticketId, setTicketId] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const { shouldReduceMotion } = useMotionConfigValues();
 
@@ -108,7 +113,10 @@ export function ContactModal({
   }, [defaultCategory, isOpen, resolveCategoryAndMessage]);
 
   const handleResetAndClose = useCallback(() => {
+    if (submitting) return;
     setSubmitted(false);
+    setTicketId(null);
+    setSubmitError(null);
     setErrors({});
     setValues({
       fullName: '',
@@ -118,7 +126,7 @@ export function ContactModal({
       message: '',
     });
     onClose();
-  }, [onClose]);
+  }, [onClose, submitting]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -152,19 +160,41 @@ export function ContactModal({
     return nextErrors;
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = async (event?: React.FormEvent) => {
+    event?.preventDefault();
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
     setErrors({});
-    setSubmitted(true);
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const refId = await submitInquiry({
+        source: 'contact-modal',
+        fullName: values.fullName.trim(),
+        email: values.workEmail.trim(),
+        company: values.company.trim(),
+        serviceCategory: values.serviceCategory.trim() || 'General Inquiry',
+        message: values.message.trim(),
+      });
+      setTicketId(refId);
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Unable to submit your inquiry right now. Please check your connection and retry.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleFieldChange = (field: keyof FormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
+    if (submitError) setSubmitError(null);
     if (errors[field]) {
       setErrors((prev) => {
         const updated = { ...prev };
@@ -214,6 +244,11 @@ export function ContactModal({
                   <CheckCircle2 className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />
                 </div>
                 <div className="space-y-2">
+                  {ticketId && (
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF3FF] border border-[#C7D7F9] font-mono text-xs font-bold text-[#002BFF]">
+                      <span>Ticket Ref: {ticketId}</span>
+                    </div>
+                  )}
                   <h3
                     id="contact-modal-title"
                     className="text-2xl font-bold tracking-tight text-[#07133B]"
@@ -250,6 +285,24 @@ export function ContactModal({
                     Share your software, networking, cybersecurity, or equipment tracking needs below.
                   </p>
                 </div>
+
+                {submitError && (
+                  <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-[#DC2626] space-y-2">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{submitError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void handleSubmit()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DC2626] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Retry Submission</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Structured Direct Contact Container Strip */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -443,17 +496,28 @@ export function ContactModal({
                   <div className="flex items-center gap-2.5 ml-auto">
                     <button
                       type="button"
+                      disabled={submitting}
                       onClick={handleResetAndClose}
-                      className="px-4 py-2.5 text-sm font-medium text-slate-600 hover:text-[#07133B] hover:bg-[#F4F7FF] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-4 py-2.5 text-sm font-medium text-slate-600 hover:text-[#07133B] hover:bg-[#F4F7FF] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white rounded-full bg-gradient-to-r from-[#001AFF] to-[#0044FF] hover:from-[#0000CC] hover:to-[#002BFF] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0000FF]"
+                      disabled={submitting}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white rounded-full bg-gradient-to-r from-[#001AFF] to-[#0044FF] hover:from-[#0000CC] hover:to-[#002BFF] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0000FF]"
                     >
-                      <span>Submit Inquiry</span>
-                      <Send className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                          <span>Submitting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Submit Inquiry</span>
+                          <Send className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>

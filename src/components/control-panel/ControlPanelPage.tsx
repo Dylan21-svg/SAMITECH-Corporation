@@ -19,6 +19,7 @@ import {
   Filter,
   HelpCircle,
   Home,
+  Inbox,
   Loader2,
   LogOut,
   Menu,
@@ -26,12 +27,15 @@ import {
   MoreVertical,
   Pencil,
   Plus,
+  Radar,
   RefreshCw,
   Rocket,
   Search,
   ShieldCheck,
   ShieldPlus,
+  ShoppingBag,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
   X,
@@ -81,9 +85,11 @@ import {
   WebsiteOverviewChartCard,
   type QuickActionKind,
 } from './ControlPanelVisuals';
+import { OperationsTabs, type OperationsTabId } from './OperationsTabs';
 
 type ControlTab =
   | 'overview'
+  | OperationsTabId
   | 'products'
   | 'services'
   | 'projects'
@@ -121,6 +127,17 @@ const PRIMARY_NAV_ITEMS: {
   { id: 'careers', label: 'Careers', icon: BriefcaseBusiness },
   { id: 'faqs', label: 'FAQs', icon: HelpCircle },
   { id: 'settings', label: 'Contact & WhatsApp', icon: MessageSquareMore },
+];
+
+const OPERATIONS_NAV_ITEMS: {
+  id: OperationsTabId;
+  label: string;
+  icon: typeof Inbox;
+}[] = [
+  { id: 'inquiries', label: 'Inquiries Inbox', icon: Inbox },
+  { id: 'applications', label: 'Applications', icon: UserCheck },
+  { id: 'tracking', label: 'Tracking Desk', icon: Radar },
+  { id: 'orders', label: 'Orders & Quotes', icon: ShoppingBag },
 ];
 
 const SECONDARY_NAV_ITEMS: {
@@ -186,6 +203,10 @@ export function ControlPanelPage({
     backupManifest,
     lastSyncTime,
     cloudSyncing,
+    inquiries,
+    careerApplications,
+    trackingCases,
+    productOrders,
   } = useSiteContent();
 
   const shouldReduceMotion = useReducedMotion();
@@ -299,11 +320,19 @@ export function ControlPanelPage({
     try {
       await signInWithGoogle();
     } catch (err) {
-      setAuthError(
+      const rawMessage =
         err instanceof Error
           ? err.message
-          : 'Google sign-in popup was cancelled or blocked.'
-      );
+          : 'Google sign-in popup was cancelled or blocked.';
+      if (rawMessage.includes('auth/unauthorized-domain')) {
+        const currentHost =
+          typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setAuthError(
+          `Domain "${currentHost}" is not authorized in Firebase Authentication yet. Add "${currentHost}" under Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else {
+        setAuthError(rawMessage);
+      }
     } finally {
       setAuthBusy(false);
     }
@@ -616,10 +645,29 @@ export function ControlPanelPage({
   // ---------------------------------------------------------------------------
   // 4. Main Admin Workspace
   // ---------------------------------------------------------------------------
-  const allNavItems = [...PRIMARY_NAV_ITEMS, ...SECONDARY_NAV_ITEMS];
+  const allNavItems = [
+    ...PRIMARY_NAV_ITEMS,
+    ...OPERATIONS_NAV_ITEMS,
+    ...SECONDARY_NAV_ITEMS,
+  ];
   const activeNavObj = allNavItems.find((n) => n.id === activeTab) ?? PRIMARY_NAV_ITEMS[0];
   const supportsCreateButton =
-    activeTab !== 'overview' && activeTab !== 'settings' && activeTab !== 'admins';
+    activeTab !== 'overview' &&
+    activeTab !== 'settings' &&
+    activeTab !== 'admins' &&
+    activeTab !== 'inquiries' &&
+    activeTab !== 'applications' &&
+    activeTab !== 'tracking' &&
+    activeTab !== 'orders';
+
+  const operationsBadgeCounts: Record<OperationsTabId, number> = {
+    inquiries: inquiries.filter((i) => i.status === 'new').length,
+    applications: careerApplications.filter((a) => a.status === 'submitted').length,
+    tracking: trackingCases.filter(
+      (c) => c.paymentStatus === 'pending' || c.recoveryStage === 'intake_received'
+    ).length,
+    orders: productOrders.filter((o) => o.status === 'new').length,
+  };
 
   const totalCloudRecords =
     (cloudCounts.settings ? 1 : 0) +
@@ -1061,6 +1109,49 @@ export function ControlPanelPage({
         })}
 
         <div className="my-2 border-t border-white/10" />
+        <div className="px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-200/70">
+          Operations & Inbox
+        </div>
+
+        {OPERATIONS_NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          const badgeCount = operationsBadgeCounts[item.id];
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelectTab(item.id)}
+              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-gradient-to-r from-[#0055FF] to-[#0088FF] text-white shadow-[0_8px_22px_rgba(0,115,255,0.45)]'
+                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive ? 'text-white' : 'text-slate-300/90'
+                  }`}
+                />
+                <span className="truncate">{item.label}</span>
+              </span>
+              {badgeCount > 0 && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
+                    isActive
+                      ? 'bg-white text-[#0044FF]'
+                      : 'bg-[#0055FF]/80 text-white border border-blue-300/30'
+                  }`}
+                >
+                  {badgeCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        <div className="my-2 border-t border-white/10" />
 
         {SECONDARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -1448,6 +1539,78 @@ export function ControlPanelPage({
                     </div>
                   </button>
                 ))}
+              </div>
+
+              {/* Operations & Inbox Live Queue Strip */}
+              <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+                {[
+                  {
+                    tab: 'inquiries' as OperationsTabId,
+                    label: 'Inquiries Inbox',
+                    total: inquiries.length,
+                    pending: operationsBadgeCounts.inquiries,
+                    pendingLabel: 'new',
+                    icon: Inbox,
+                  },
+                  {
+                    tab: 'applications' as OperationsTabId,
+                    label: 'Recruitment',
+                    total: careerApplications.length,
+                    pending: operationsBadgeCounts.applications,
+                    pendingLabel: 'to review',
+                    icon: UserCheck,
+                  },
+                  {
+                    tab: 'tracking' as OperationsTabId,
+                    label: 'Tracking Desk',
+                    total: trackingCases.length,
+                    pending: operationsBadgeCounts.tracking,
+                    pendingLabel: 'active/MoMo',
+                    icon: Radar,
+                  },
+                  {
+                    tab: 'orders' as OperationsTabId,
+                    label: 'Orders & Quotes',
+                    total: productOrders.length,
+                    pending: operationsBadgeCounts.orders,
+                    pendingLabel: 'new orders',
+                    icon: ShoppingBag,
+                  },
+                ].map((queue) => {
+                  const QueueIcon = queue.icon;
+                  return (
+                    <button
+                      key={queue.tab}
+                      type="button"
+                      onClick={() => handleSelectTab(queue.tab)}
+                      className="rounded-2xl bg-white/85 backdrop-blur-md border border-white hover:border-[#BFD4FF] px-4 py-3.5 shadow-[0_8px_22px_rgba(7,19,59,0.05)] hover:shadow-[0_12px_26px_rgba(0,68,255,0.1)] transition-all text-left flex items-center justify-between gap-3 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#EEF3FF] text-[#0044FF] flex items-center justify-center shrink-0">
+                          <QueueIcon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#07133B] truncate">
+                            {queue.label}
+                          </div>
+                          <div className="text-[11px] text-slate-500 tabular-nums">
+                            {queue.total} total ·{' '}
+                            <span
+                              className={
+                                queue.pending > 0
+                                  ? 'font-bold text-[#0044FF]'
+                                  : 'text-slate-500'
+                              }
+                            >
+                              {queue.pending} {queue.pendingLabel}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Middle Bento Grid: Website Overview Chart + Quick Actions */}
@@ -2678,6 +2841,156 @@ export function ControlPanelPage({
                       ))}
                     </div>
                   </div>
+
+                  {/* Legal Notice Sections (/legal) */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">Corporate Legal Notice &amp; Imprint (/legal)</h2>
+                      <p className="text-xs text-slate-500">
+                        Covers entity identity, governed divisions, IP/trademarks, security disclosure, and Cameroon/OHADA law.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {settingsDraft.legalNoticeSections.map((sec, idx) => (
+                        <div key={sec.id || idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                          <input
+                            type="text"
+                            value={sec.title}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.legalNoticeSections];
+                              next[idx] = { ...sec, title: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, legalNoticeSections: next });
+                            }}
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                          />
+                          <textarea
+                            rows={2}
+                            value={sec.summary}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.legalNoticeSections];
+                              next[idx] = { ...sec, summary: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, legalNoticeSections: next });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                          <textarea
+                            rows={3}
+                            value={sec.bullets.join('\n')}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.legalNoticeSections];
+                              next[idx] = {
+                                ...sec,
+                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                              };
+                              setSettingsDraft({ ...settingsDraft, legalNoticeSections: next });
+                            }}
+                            placeholder="One bullet point per line..."
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-mono"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Warranty & Refund Sections (/warranty-refunds) */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">Warranty, Delivery &amp; Refund Policy (/warranty-refunds)</h2>
+                      <p className="text-xs text-slate-500">
+                        Covers XAF pricing, installation scheduling, 90-day workmanship warranty, 7-day DOA returns, and MoMo refunds.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {settingsDraft.refundWarrantySections.map((sec, idx) => (
+                        <div key={sec.id || idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                          <input
+                            type="text"
+                            value={sec.title}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.refundWarrantySections];
+                              next[idx] = { ...sec, title: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, refundWarrantySections: next });
+                            }}
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                          />
+                          <textarea
+                            rows={2}
+                            value={sec.summary}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.refundWarrantySections];
+                              next[idx] = { ...sec, summary: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, refundWarrantySections: next });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                          <textarea
+                            rows={3}
+                            value={sec.bullets.join('\n')}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.refundWarrantySections];
+                              next[idx] = {
+                                ...sec,
+                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                              };
+                              setSettingsDraft({ ...settingsDraft, refundWarrantySections: next });
+                            }}
+                            placeholder="One bullet point per line..."
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-mono"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Cookie & Local Storage Policy (/cookies) */}
+                  <div className="rounded-2xl bg-white/88 backdrop-blur-md border border-white shadow-[0_10px_28px_rgba(7,19,59,0.06)] p-6 space-y-4">
+                    <div className="space-y-1 pb-3 border-b border-slate-100">
+                      <h2 className="text-base font-bold text-[#07133B]">Cookie &amp; Local Storage Policy (/cookies)</h2>
+                      <p className="text-xs text-slate-500">
+                        Explains strictly necessary cart localStorage, admin Firebase auth sessions, and zero ad-tracking cookies.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {settingsDraft.cookiePolicySections.map((sec, idx) => (
+                        <div key={sec.id || idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                          <input
+                            type="text"
+                            value={sec.title}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.cookiePolicySections];
+                              next[idx] = { ...sec, title: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, cookiePolicySections: next });
+                            }}
+                            className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                          />
+                          <textarea
+                            rows={2}
+                            value={sec.summary}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.cookiePolicySections];
+                              next[idx] = { ...sec, summary: e.target.value };
+                              setSettingsDraft({ ...settingsDraft, cookiePolicySections: next });
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                          />
+                          <textarea
+                            rows={3}
+                            value={sec.bullets.join('\n')}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.cookiePolicySections];
+                              next[idx] = {
+                                ...sec,
+                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                              };
+                              setSettingsDraft({ ...settingsDraft, cookiePolicySections: next });
+                            }}
+                            placeholder="One bullet point per line..."
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-mono"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -2920,6 +3233,20 @@ export function ControlPanelPage({
                 </table>
               </div>
             </div>
+          )}
+
+          {/* ---------------------------------------------------------------- */}
+          {/* OPERATIONS & INBOX TABS                                          */}
+          {/* ---------------------------------------------------------------- */}
+          {(activeTab === 'inquiries' ||
+            activeTab === 'applications' ||
+            activeTab === 'tracking' ||
+            activeTab === 'orders') && (
+            <OperationsTabs
+              activeTab={activeTab}
+              onToast={showToast}
+              onRequestDelete={setDeletePrompt}
+            />
           )}
         </main>
       </div>

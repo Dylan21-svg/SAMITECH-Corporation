@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   FileText,
   Globe,
+  Loader2,
   Mail,
   MapPin,
   MessageSquare,
   Phone,
+  RefreshCw,
   Send,
   User,
 } from 'lucide-react';
@@ -37,7 +39,7 @@ type ContactFormErrors = Partial<Record<keyof ContactFormState, string>>;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ContactPage({ onNavigateHome }: ContactPageProps) {
-  const { settings, services, collectionLoaded, buildWhatsAppUrl } = useSiteContent();
+  const { settings, services, collectionLoaded, buildWhatsAppUrl, submitInquiry } = useSiteContent();
   const subjectOptions = Array.from(
     new Set([
       'General Inquiry',
@@ -52,6 +54,9 @@ export function ContactPage({ onNavigateHome }: ContactPageProps) {
     message: '',
   });
   const [errors, setErrors] = useState<ContactFormErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [ticketId, setTicketId] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   if (!collectionLoaded.settings || !collectionLoaded.services) {
@@ -90,19 +95,40 @@ export function ContactPage({ onNavigateHome }: ContactPageProps) {
     return next;
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = async (event?: React.FormEvent) => {
+    event?.preventDefault();
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
     setErrors({});
-    setSubmitted(true);
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const refId = await submitInquiry({
+        source: 'contact-page',
+        fullName: form.name.trim(),
+        email: form.email.trim(),
+        serviceCategory: form.subject.trim() || 'General Inquiry',
+        message: form.message.trim(),
+      });
+      setTicketId(refId);
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Unable to send your message right now. Please check your connection and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleFieldChange = (field: keyof ContactFormState, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+    if (submitError) setSubmitError(null);
     if (errors[field]) {
       setErrors((prev) => {
         const updated = { ...prev };
@@ -301,18 +327,25 @@ export function ContactPage({ onNavigateHome }: ContactPageProps) {
                       <div className="w-14 h-14 mx-auto rounded-full bg-[#002BFF]/10 text-[#002BFF] flex items-center justify-center">
                         <CheckCircle2 className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />
                       </div>
+                      {ticketId && (
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF3FF] border border-[#C7D7F9] font-mono text-xs font-bold text-[#002BFF]">
+                          <span>Ticket Ref: {ticketId}</span>
+                        </div>
+                      )}
                       <h3 className="text-xl font-extrabold text-[#07133B]">
                         Message Sent Successfully
                       </h3>
                       <p className="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed">
                         Thank you, <span className="font-semibold text-[#07133B]">{form.name}</span>.
-                        Our team will reply to{' '}
+                        Your inquiry has been logged with our team and we will reply to{' '}
                         <span className="font-medium text-[#002BFF]">{form.email}</span> within 24 hours.
                       </p>
                       <button
                         type="button"
                         onClick={() => {
                           setSubmitted(false);
+                          setTicketId(null);
+                          setSubmitError(null);
                           setForm({ name: '', email: '', subject: '', message: '' });
                         }}
                         className="px-6 py-2.5 text-xs sm:text-sm font-semibold text-white rounded-full bg-gradient-to-r from-[#002BFF] to-[#0055FF] hover:from-[#001ACC] hover:to-[#003CE6] transition-all cursor-pointer"
@@ -333,6 +366,24 @@ export function ContactPage({ onNavigateHome }: ContactPageProps) {
                           Fill out the form below and we’ll get back to you soon.
                         </p>
                       </div>
+
+                      {submitError && (
+                        <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-[#DC2626] space-y-2">
+                          <div className="flex items-start gap-2">
+                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>{submitError}</span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => void handleSubmit()}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DC2626] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            <span>Retry Sending</span>
+                          </button>
+                        </div>
+                      )}
 
                       {/* Input 1: Your Name * */}
                       <div>
@@ -449,11 +500,21 @@ export function ContactPage({ onNavigateHome }: ContactPageProps) {
 
                       <button
                         type="submit"
-                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 text-xs sm:text-sm font-bold text-white rounded-full bg-gradient-to-r from-[#002BFF] to-[#0055FF] hover:from-[#001ACC] hover:to-[#003CE6] shadow-md shadow-[#002BFF]/25 transition-all duration-150 active:scale-[0.99] cursor-pointer"
+                        disabled={submitting}
+                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 text-xs sm:text-sm font-bold text-white rounded-full bg-gradient-to-r from-[#002BFF] to-[#0055FF] hover:from-[#001ACC] hover:to-[#003CE6] shadow-md shadow-[#002BFF]/25 transition-all duration-150 active:scale-[0.99] cursor-pointer disabled:opacity-60"
                       >
-                        <Send className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
-                        <span>Send Message</span>
-                        <ArrowRight className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                        {submitting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                            <span>Sending Message...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                            <span>Send Message</span>
+                            <ArrowRight className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                          </>
+                        )}
                       </button>
                     </form>
                   )}

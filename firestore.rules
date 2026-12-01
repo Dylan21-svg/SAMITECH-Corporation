@@ -111,6 +111,7 @@ service cloud.firestore {
           'aboutKpis', 'aboutValues', 'aboutMilestones',
           'growthTelemetry', 'uptimeSlaTelemetry', 'careerPerks',
           'privacyPolicySections', 'termsOfServiceSections',
+          'legalNoticeSections', 'refundWarrantySections', 'cookiePolicySections',
           'updatedAt'
         ])
         && isStr(data.brandName, 1, 80)
@@ -133,6 +134,9 @@ service cloud.firestore {
         && (!('careerPerks' in data) || isMapList(data.careerPerks, 8))
         && (!('privacyPolicySections' in data) || isMapList(data.privacyPolicySections, 12))
         && (!('termsOfServiceSections' in data) || isMapList(data.termsOfServiceSections, 12))
+        && (!('legalNoticeSections' in data) || isMapList(data.legalNoticeSections, 12))
+        && (!('refundWarrantySections' in data) || isMapList(data.refundWarrantySections, 12))
+        && (!('cookiePolicySections' in data) || isMapList(data.cookiePolicySections, 12))
         && data.updatedAt == request.time;
     }
 
@@ -441,6 +445,143 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidSiteInquiry(data, inquiryId) {
+      return data.keys().hasAll([
+          'id', 'source', 'fullName', 'email', 'serviceCategory',
+          'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'source', 'fullName', 'email', 'company',
+          'serviceCategory', 'message', 'status', 'adminNotes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == inquiryId
+        && data.source in ['contact-page', 'contact-modal']
+        && isStr(data.fullName, 1, 120)
+        && isStr(data.email, 3, 160)
+        && isOptStr(data, 'company', 140)
+        && isStr(data.serviceCategory, 1, 100)
+        && isStr(data.message, 10, 3000)
+        && data.status in ['new', 'in_progress', 'resolved']
+        && isOptStr(data, 'adminNotes', 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCareerApplication(data, applicationId) {
+      return data.keys().hasAll([
+          'id', 'roleId', 'roleTitle', 'fullName', 'email', 'phone', 'city',
+          'trackAnswerOne', 'trackAnswerTwo', 'availability', 'cvFileName',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roleId', 'roleTitle', 'fullName', 'email', 'phone', 'city',
+          'githubUrl', 'portfolioUrl', 'trackAnswerOne', 'trackAnswerTwo',
+          'availability', 'coverNote', 'cvFileName', 'cvUrl',
+          'status', 'reviewerNotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == applicationId
+        && isStr(data.roleId, 1, 128)
+        && isStr(data.roleTitle, 1, 180)
+        && isStr(data.fullName, 1, 120)
+        && isStr(data.email, 3, 160)
+        && isStr(data.phone, 6, 40)
+        && isStr(data.city, 1, 100)
+        && isOptStr(data, 'githubUrl', 300)
+        && isOptStr(data, 'portfolioUrl', 300)
+        && isStr(data.trackAnswerOne, 2, 600)
+        && isStr(data.trackAnswerTwo, 5, 2000)
+        && isStr(data.availability, 1, 80)
+        && isOptStr(data, 'coverNote', 1500)
+        && isStr(data.cvFileName, 1, 200)
+        && isOptStr(data, 'cvUrl', 600)
+        && data.status in ['submitted', 'shortlisted', 'interview', 'rejected']
+        && isOptStr(data, 'reviewerNotes', 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTrackingCase(data, caseId) {
+      return data.keys().hasAll([
+          'id', 'category', 'categoryLabel', 'feeLabel', 'deviceModel',
+          'serialOrImei', 'lastSeenLocation', 'incidentDate', 'incidentDetails',
+          'proofType', 'proofFileName', 'ownerName', 'ownerEmail',
+          'callbackPhone', 'momoNumber', 'paymentStatus', 'recoveryStage',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'category', 'categoryLabel', 'feeLabel', 'deviceModel',
+          'serialOrImei', 'lastSeenLocation', 'incidentDate', 'incidentDetails',
+          'proofType', 'proofFileName', 'proofUrl', 'ownerName', 'ownerEmail',
+          'callbackPhone', 'momoNumber', 'paymentStatus', 'recoveryStage',
+          'operatorNotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == caseId
+        && data.category in ['smartphones', 'laptops', 'vehicles', 'iot']
+        && isStr(data.categoryLabel, 1, 80)
+        && isStr(data.feeLabel, 1, 40)
+        && isStr(data.deviceModel, 2, 140)
+        && isStr(data.serialOrImei, 4, 140)
+        && isStr(data.lastSeenLocation, 2, 160)
+        && isStr(data.incidentDate, 4, 40)
+        && isStr(data.incidentDetails, 10, 2400)
+        && isStr(data.proofType, 1, 100)
+        && isStr(data.proofFileName, 1, 200)
+        && isOptStr(data, 'proofUrl', 600)
+        && isStr(data.ownerName, 1, 120)
+        && isStr(data.ownerEmail, 3, 160)
+        && isStr(data.callbackPhone, 6, 40)
+        && isStr(data.momoNumber, 6, 40)
+        && data.paymentStatus in ['pending', 'verified', 'refunded']
+        && data.recoveryStage in [
+          'intake_received', 'ownership_verified', 'active_trace',
+          'law_enforcement', 'recovered', 'closed'
+        ]
+        && isOptStr(data, 'operatorNotes', 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProductOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'customerName', 'customerPhone', 'deliveryCity', 'items',
+          'totalItems', 'fixedSubtotalXaf', 'hasQuoteItems',
+          'installationRequested', 'status', 'installationStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'customerName', 'customerPhone', 'customerEmail',
+          'deliveryCity', 'notes', 'items', 'totalItems', 'fixedSubtotalXaf',
+          'hasQuoteItems', 'installationRequested', 'status',
+          'installationStatus', 'scheduledDate', 'fulfillmentNotes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == orderId
+        && isStr(data.customerName, 1, 120)
+        && isStr(data.customerPhone, 6, 40)
+        && isOptStr(data, 'customerEmail', 160)
+        && isStr(data.deliveryCity, 2, 120)
+        && isOptStr(data, 'notes', 1200)
+        && isMapList(data.items, 25)
+        && data.items.size() >= 1
+        && data.totalItems is number
+        && data.totalItems >= 1
+        && data.fixedSubtotalXaf is number
+        && data.fixedSubtotalXaf >= 0
+        && data.hasQuoteItems is bool
+        && data.installationRequested is bool
+        && data.status in ['new', 'confirmed', 'dispatched', 'completed', 'cancelled']
+        && data.installationStatus in ['not_needed', 'pending_schedule', 'scheduled', 'installed']
+        && isOptStr(data, 'scheduledDate', 60)
+        && isOptStr(data, 'fulfillmentNotes', 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // -------------------------------------------------------------------------
     // Public Content Collections (Public Read, Admin-Only Verified Writes)
     // -------------------------------------------------------------------------
@@ -547,6 +688,83 @@ service cloud.firestore {
         && isValidSiteFaq(incoming(), faqId)
         && (!('id' in existing()) || incoming().id == existing().id);
       allow delete: if isAdmin() && isValidId(faqId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Customer Operations & Submissions (Public Validated Create, Admin-Only Read/Manage)
+    // -------------------------------------------------------------------------
+    match /site_inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidSiteInquiry(incoming(), inquiryId)
+        && incoming().status == 'new'
+        && !('adminNotes' in incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(inquiryId)
+        && isValidSiteInquiry(incoming(), inquiryId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    match /career_applications/{applicationId} {
+      allow get: if isAdmin() && isValidId(applicationId);
+      allow list: if isAdmin();
+      allow create: if isValidId(applicationId)
+        && isValidCareerApplication(incoming(), applicationId)
+        && incoming().status == 'submitted'
+        && !('reviewerNotes' in incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(applicationId)
+        && isValidCareerApplication(incoming(), applicationId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewerNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(applicationId);
+    }
+
+    match /tracking_cases/{caseId} {
+      allow get: if isAdmin() && isValidId(caseId);
+      allow list: if isAdmin();
+      allow create: if isValidId(caseId)
+        && isValidTrackingCase(incoming(), caseId)
+        && incoming().paymentStatus == 'pending'
+        && incoming().recoveryStage == 'intake_received'
+        && !('operatorNotes' in incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(caseId)
+        && isValidTrackingCase(incoming(), caseId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'paymentStatus', 'recoveryStage', 'operatorNotes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(caseId);
+    }
+
+    match /product_orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidProductOrder(incoming(), orderId)
+        && incoming().status == 'new'
+        && !('scheduledDate' in incoming())
+        && !('fulfillmentNotes' in incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidProductOrder(incoming(), orderId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'installationStatus', 'scheduledDate', 'fulfillmentNotes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(orderId);
     }
 
     // -------------------------------------------------------------------------

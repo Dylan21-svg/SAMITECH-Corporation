@@ -10,6 +10,7 @@ import {
   Globe,
   Loader2,
   Paperclip,
+  RefreshCw,
   Trash2,
   Upload,
   X,
@@ -60,7 +61,7 @@ export function CareerApplicationModal({
   onClose,
   onOpenLegal,
 }: CareerApplicationModalProps) {
-  const { settings, buildWhatsAppUrl } = useSiteContent();
+  const { settings, buildWhatsAppUrl, submitCareerApplication } = useSiteContent();
   const { shouldReduceMotion } = useMotionConfigValues();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -80,6 +81,13 @@ export function CareerApplicationModal({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [uploadedCvCache, setUploadedCvCache] = useState<{
+    fileName: string;
+    fileSize: number;
+    url: string | null;
+  } | null>(null);
   const [submittedRef, setSubmittedRef] = useState<{
     referenceId: string;
     roleTitle: string;
@@ -111,6 +119,9 @@ export function CareerApplicationModal({
     setSubmittedRef(null);
     setErrors({});
     setSubmitting(false);
+    setUploadProgress(null);
+    setSubmitError(null);
+    setUploadedCvCache(null);
     setFullName('');
     setEmail('');
     setPhone('');
@@ -172,6 +183,8 @@ export function CareerApplicationModal({
     }
 
     clearError('cvFile');
+    setUploadedCvCache(null);
+    setSubmitError(null);
     setCvFile(file);
   };
 
@@ -208,29 +221,69 @@ export function CareerApplicationModal({
     return next;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const nextErrors = validate();
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
     }
 
+    setSubmitError(null);
     setSubmitting(true);
     try {
       let uploadedUrl: string | null = null;
       let fallbackUsed = false;
+
       if (cvFile) {
-        const uploadResult = await uploadDocumentToCloudStorage(cvFile, 'career-applications');
-        uploadedUrl = uploadResult.url;
-        fallbackUsed = !uploadResult.url;
+        if (
+          uploadedCvCache &&
+          uploadedCvCache.fileName === cvFile.name &&
+          uploadedCvCache.fileSize === cvFile.size &&
+          uploadedCvCache.url
+        ) {
+          uploadedUrl = uploadedCvCache.url;
+          setUploadProgress(100);
+        } else {
+          setUploadProgress(5);
+          const uploadResult = await uploadDocumentToCloudStorage(
+            cvFile,
+            'career-applications',
+            (pct) => setUploadProgress(pct)
+          );
+          uploadedUrl = uploadResult.url;
+          fallbackUsed = !uploadResult.url;
+          if (uploadResult.url) {
+            setUploadedCvCache({
+              fileName: cvFile.name,
+              fileSize: cvFile.size,
+              url: uploadResult.url,
+            });
+          }
+        }
       }
 
       const roleTitle = activeOpening
         ? `${activeOpening.title} (${activeOpening.department})`
         : 'Open Engineering / General Application';
 
-      const referenceId = `SAM-APP-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      const referenceId = await submitCareerApplication({
+        roleId: activeOpening?.id ?? 'open-application',
+        roleTitle,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        city: city.trim(),
+        githubUrl: githubUrl.trim() || undefined,
+        portfolioUrl: portfolioUrl.trim() || undefined,
+        trackAnswerOne: trackAnswerOne.trim(),
+        trackAnswerTwo: trackAnswerTwo.trim(),
+        availability: availability.trim(),
+        coverNote: coverNote.trim() || undefined,
+        cvFileName: cvFile?.name ?? 'resume.pdf',
+        cvUrl: uploadedUrl ?? undefined,
+      });
+
       setSubmittedRef({
         referenceId,
         roleTitle,
@@ -238,6 +291,12 @@ export function CareerApplicationModal({
         cvFileName: cvFile?.name ?? 'resume.pdf',
         storageFallbackUsed: fallbackUsed,
       });
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Unable to save your application right now. Please check your connection and retry.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -287,15 +346,19 @@ export function CareerApplicationModal({
                     <span>Ref: {submittedRef.referenceId}</span>
                   </div>
                   <h3 id="career-apply-title" className="text-2xl font-extrabold text-[#07133B]">
-                    Application Prepared
+                    Application Saved
                   </h3>
                   <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
                     Thank you, <span className="font-semibold text-[#07133B]">{fullName}</span>. Your application for{' '}
-                    <span className="font-semibold text-[#002BFF]">{submittedRef.roleTitle}</span> is ready for recruitment review.
+                    <span className="font-semibold text-[#002BFF]">{submittedRef.roleTitle}</span> is now logged with the SAMITECH Recruitment Desk.
                   </p>
                 </div>
 
                 <div className="rounded-xl bg-[#F8FAFF] border border-[#DCE8FF] p-4 text-left space-y-2 text-xs text-slate-700 max-w-lg mx-auto">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500">Saved Record Status</span>
+                    <span className="font-bold text-emerald-700">Recorded in Recruitment Desk</span>
+                  </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Attached CV</span>
                     <span className="font-semibold text-[#07133B] truncate">
@@ -303,21 +366,21 @@ export function CareerApplicationModal({
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">Cloud Storage Status</span>
+                    <span className="text-slate-500">Cloud CV File</span>
                     <span
                       className={`font-semibold ${
                         submittedRef.cvUrl ? 'text-emerald-700' : 'text-amber-700'
                       }`}
                     >
                       {submittedRef.cvUrl
-                        ? 'Uploaded to Firebase Storage'
-                        : 'Pending backend/Storage CORS'}
+                        ? 'Uploaded to Cloud Storage'
+                        : 'Pending manual attachment'}
                     </span>
                   </div>
                   {submittedRef.storageFallbackUsed && (
                     <p className="pt-1 border-t border-slate-200/80 text-[11px] text-amber-800 leading-relaxed">
-                      Tip: You can also forward your CV directly via WhatsApp or email ({settings.email}) quoting reference{' '}
-                      <span className="font-mono font-bold">{submittedRef.referenceId}</span> so mentors can review immediately.
+                      Your application answers are saved, though Cloud Storage file upload was blocked. Please forward your CV via WhatsApp HR or email ({settings.email}) quoting{' '}
+                      <span className="font-mono font-bold">{submittedRef.referenceId}</span>.
                     </p>
                   )}
                 </div>
@@ -332,7 +395,7 @@ export function CareerApplicationModal({
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white text-sm font-bold shadow-sm transition-colors"
                   >
                     <WhatsAppBrandIcon className="w-4 h-4" />
-                    <span>Send via WhatsApp HR</span>
+                    <span>Follow Up on WhatsApp HR</span>
                   </a>
                   <button
                     type="button"
@@ -356,6 +419,24 @@ export function CareerApplicationModal({
                     Attach your CV (PDF/DOCX), GitHub or portfolio URLs, and answer your department track questions.
                   </p>
                 </div>
+
+                {submitError && (
+                  <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-[#DC2626] space-y-2">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{submitError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void handleSubmit()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DC2626] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Retry Submission</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Role / Track Selector */}
                 <div className="space-y-1.5">
@@ -687,6 +768,25 @@ export function CareerApplicationModal({
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{errors.cvFile}</span>
                     </p>
+                  )}
+
+                  {submitting && uploadProgress !== null && (
+                    <div className="rounded-xl bg-[#EEF3FF] border border-[#C7D7F9] px-3.5 py-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[#002BFF]">
+                        <span>
+                          {uploadProgress < 100
+                            ? 'Uploading CV to Cloud Storage...'
+                            : 'CV Uploaded · Saving Application...'}
+                        </span>
+                        <span className="tabular-nums">{uploadProgress}%</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-white overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-[#002BFF] to-[#0077FF] transition-all duration-200"
+                          style={{ width: `${uploadProgress}%` }}
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
 

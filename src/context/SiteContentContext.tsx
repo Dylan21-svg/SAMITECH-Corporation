@@ -21,9 +21,12 @@ import {
   FieldValue,
   getDocs,
   onSnapshot,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import {
   auth,
@@ -42,10 +45,13 @@ import {
   COMPANY_CONTACT,
   DEFAULT_ABOUT_KPI_STRIP,
   DEFAULT_CAREER_PERKS,
+  DEFAULT_COOKIE_POLICY_SECTIONS,
   DEFAULT_GROWTH_TELEMETRY,
+  DEFAULT_LEGAL_NOTICE_SECTIONS,
   DEFAULT_PRIVACY_POLICY_SECTIONS,
   DEFAULT_TERMS_OF_SERVICE_SECTIONS,
   DEFAULT_UPTIME_TELEMETRY,
+  DEFAULT_WARRANTY_REFUND_SECTIONS,
   FAQ_ITEMS,
   SERVICES,
   type AboutKpiItem,
@@ -78,6 +84,21 @@ import {
   type SamitechCommunity,
 } from '../data/communitiesData';
 import { CAREER_OPENINGS, type CareerOpening } from '../data/careersData';
+import {
+  generateSubmissionRefId,
+  type ApplicationStatus,
+  type CareerApplication,
+  type InquiryStatus,
+  type InstallationStatus,
+  type OrderStatus,
+  type ProductOrder,
+  type ProductOrderLineItem,
+  type SiteInquiry,
+  type TrackingCase,
+  type TrackingCategoryId,
+  type TrackingPaymentStatus,
+  type TrackingRecoveryStage,
+} from '../data/submissionsData';
 
 export const SUPER_ADMIN_EMAIL = 'chediland266@gmail.com';
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'samitech237@gmail.com';
@@ -102,6 +123,9 @@ export interface SiteSettings {
   careerPerks: CareerPerkItem[];
   privacyPolicySections: LegalPolicySection[];
   termsOfServiceSections: LegalPolicySection[];
+  legalNoticeSections: LegalPolicySection[];
+  refundWarrantySections: LegalPolicySection[];
+  cookiePolicySections: LegalPolicySection[];
 }
 
 export interface AdminUserRecord {
@@ -155,6 +179,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   careerPerks: DEFAULT_CAREER_PERKS,
   privacyPolicySections: DEFAULT_PRIVACY_POLICY_SECTIONS,
   termsOfServiceSections: DEFAULT_TERMS_OF_SERVICE_SECTIONS,
+  legalNoticeSections: DEFAULT_LEGAL_NOTICE_SECTIONS,
+  refundWarrantySections: DEFAULT_WARRANTY_REFUND_SECTIONS,
+  cookiePolicySections: DEFAULT_COOKIE_POLICY_SECTIONS,
 };
 
 function sanitizeExtendedSettingsArrays(next: Partial<SiteSettings>) {
@@ -236,37 +263,48 @@ function sanitizeExtendedSettingsArrays(next: Partial<SiteSettings>) {
       description: (item.description || '').trim().slice(0, 300),
     }));
 
-  const privacyPolicySections = (
-    Array.isArray(next.privacyPolicySections) && next.privacyPolicySections.length > 0
-      ? next.privacyPolicySections
-      : DEFAULT_PRIVACY_POLICY_SECTIONS
-  )
-    .slice(0, 12)
-    .map((sec, idx) => ({
-      id: (sec.id || `privacy-${idx + 1}`).trim().slice(0, 60),
-      title: (sec.title || '').trim().slice(0, 140),
-      summary: (sec.summary || '').trim().slice(0, 900),
-      bullets: (Array.isArray(sec.bullets) ? sec.bullets : [])
-        .map((b) => String(b).trim().slice(0, 400))
-        .filter(Boolean)
-        .slice(0, 10),
-    }));
+  const sanitizeLegalList = (
+    raw: LegalPolicySection[] | undefined,
+    fallback: LegalPolicySection[],
+    prefix: string
+  ) =>
+    (Array.isArray(raw) && raw.length > 0 ? raw : fallback)
+      .slice(0, 12)
+      .map((sec, idx) => ({
+        id: (sec.id || `${prefix}-${idx + 1}`).trim().slice(0, 60),
+        title: (sec.title || '').trim().slice(0, 140),
+        summary: (sec.summary || '').trim().slice(0, 900),
+        bullets: (Array.isArray(sec.bullets) ? sec.bullets : [])
+          .map((b) => String(b).trim().slice(0, 400))
+          .filter(Boolean)
+          .slice(0, 10),
+      }));
 
-  const termsOfServiceSections = (
-    Array.isArray(next.termsOfServiceSections) && next.termsOfServiceSections.length > 0
-      ? next.termsOfServiceSections
-      : DEFAULT_TERMS_OF_SERVICE_SECTIONS
-  )
-    .slice(0, 12)
-    .map((sec, idx) => ({
-      id: (sec.id || `terms-${idx + 1}`).trim().slice(0, 60),
-      title: (sec.title || '').trim().slice(0, 140),
-      summary: (sec.summary || '').trim().slice(0, 900),
-      bullets: (Array.isArray(sec.bullets) ? sec.bullets : [])
-        .map((b) => String(b).trim().slice(0, 400))
-        .filter(Boolean)
-        .slice(0, 10),
-    }));
+  const privacyPolicySections = sanitizeLegalList(
+    next.privacyPolicySections,
+    DEFAULT_PRIVACY_POLICY_SECTIONS,
+    'privacy'
+  );
+  const termsOfServiceSections = sanitizeLegalList(
+    next.termsOfServiceSections,
+    DEFAULT_TERMS_OF_SERVICE_SECTIONS,
+    'terms'
+  );
+  const legalNoticeSections = sanitizeLegalList(
+    next.legalNoticeSections,
+    DEFAULT_LEGAL_NOTICE_SECTIONS,
+    'legal'
+  );
+  const refundWarrantySections = sanitizeLegalList(
+    next.refundWarrantySections,
+    DEFAULT_WARRANTY_REFUND_SECTIONS,
+    'warranty'
+  );
+  const cookiePolicySections = sanitizeLegalList(
+    next.cookiePolicySections,
+    DEFAULT_COOKIE_POLICY_SECTIONS,
+    'cookie'
+  );
 
   return {
     aboutKpis,
@@ -277,6 +315,9 @@ function sanitizeExtendedSettingsArrays(next: Partial<SiteSettings>) {
     careerPerks,
     privacyPolicySections,
     termsOfServiceSections,
+    legalNoticeSections,
+    refundWarrantySections,
+    cookiePolicySections,
   };
 }
 
@@ -402,6 +443,94 @@ interface SiteContentContextValue {
   backupManifest: CloudSyncManifest | null;
   lastSyncTime: Date | null;
   cloudSyncing: boolean;
+  // Public intake submissions (returns real saved document reference ID)
+  submitInquiry: (input: {
+    source: 'contact-page' | 'contact-modal';
+    fullName: string;
+    email: string;
+    company?: string;
+    serviceCategory: string;
+    message: string;
+  }) => Promise<string>;
+  submitCareerApplication: (input: {
+    roleId: string;
+    roleTitle: string;
+    fullName: string;
+    email: string;
+    phone: string;
+    city: string;
+    githubUrl?: string;
+    portfolioUrl?: string;
+    trackAnswerOne: string;
+    trackAnswerTwo: string;
+    availability: string;
+    coverNote?: string;
+    cvFileName: string;
+    cvUrl?: string;
+  }) => Promise<string>;
+  submitTrackingCase: (input: {
+    category: TrackingCategoryId;
+    categoryLabel: string;
+    feeLabel: string;
+    deviceModel: string;
+    serialOrImei: string;
+    lastSeenLocation: string;
+    incidentDate: string;
+    incidentDetails: string;
+    proofType: string;
+    proofFileName: string;
+    proofUrl?: string;
+    ownerName: string;
+    ownerEmail: string;
+    callbackPhone: string;
+    momoNumber: string;
+  }) => Promise<string>;
+  submitProductOrder: (input: {
+    customerName: string;
+    customerPhone: string;
+    customerEmail?: string;
+    deliveryCity: string;
+    notes?: string;
+    items: ProductOrderLineItem[];
+    totalItems: number;
+    fixedSubtotalXaf: number;
+    hasQuoteItems: boolean;
+    installationRequested: boolean;
+  }) => Promise<string>;
+  // Admin Operations Inbox data & mutations
+  inquiries: SiteInquiry[];
+  careerApplications: CareerApplication[];
+  trackingCases: TrackingCase[];
+  productOrders: ProductOrder[];
+  updateInquiry: (
+    id: string,
+    patch: { status: InquiryStatus; adminNotes?: string }
+  ) => Promise<void>;
+  deleteInquiry: (id: string) => Promise<void>;
+  updateCareerApplication: (
+    id: string,
+    patch: { status: ApplicationStatus; reviewerNotes?: string }
+  ) => Promise<void>;
+  deleteCareerApplication: (id: string) => Promise<void>;
+  updateTrackingCase: (
+    id: string,
+    patch: {
+      paymentStatus: TrackingPaymentStatus;
+      recoveryStage: TrackingRecoveryStage;
+      operatorNotes?: string;
+    }
+  ) => Promise<void>;
+  deleteTrackingCase: (id: string) => Promise<void>;
+  updateProductOrder: (
+    id: string,
+    patch: {
+      status: OrderStatus;
+      installationStatus: InstallationStatus;
+      scheduledDate?: string;
+      fulfillmentNotes?: string;
+    }
+  ) => Promise<void>;
+  deleteProductOrder: (id: string) => Promise<void>;
 }
 
 const SiteContentContext = createContext<SiteContentContextValue | null>(null);
@@ -421,6 +550,10 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
   const [listedAdminRecord, setListedAdminRecord] = useState<AdminUserRecord | null>(null);
   const [adminCheckLoading, setAdminCheckLoading] = useState(true);
   const [adminUsers, setAdminUsers] = useState<AdminUserRecord[]>([]);
+  const [inquiries, setInquiries] = useState<SiteInquiry[]>([]);
+  const [careerApplications, setCareerApplications] = useState<CareerApplication[]>([]);
+  const [trackingCases, setTrackingCases] = useState<TrackingCase[]>([]);
+  const [productOrders, setProductOrders] = useState<ProductOrder[]>([]);
   const [backupManifest, setBackupManifest] = useState<CloudSyncManifest | null>(null);
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
   const [cloudSyncing, setCloudSyncing] = useState(false);
@@ -519,10 +652,14 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
     ].sort((a, b) => a.email.localeCompare(b.email));
   }, [isAdmin, adminUsers]);
 
-  // Admin allowlist & cloud backup manifest subscriber (guarded by auth & isAdmin)
+  // Admin allowlist, operations inbox & cloud backup manifest subscriber (guarded by auth & isAdmin)
   useEffect(() => {
     if (!authReady || !authUser || !isAdmin) {
       setAdminUsers([]);
+      setInquiries([]);
+      setCareerApplications([]);
+      setTrackingCases([]);
+      setProductOrders([]);
       setBackupManifest(null);
       return;
     }
@@ -552,9 +689,46 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
         console.warn('Unable to load site_backups manifest:', err);
       }
     );
+
+    const subscribeOperationsCollection = <T,>(
+      colName: string,
+      setter: (rows: T[]) => void
+    ) => {
+      return onSnapshot(
+        query(collection(db, colName), orderBy('createdAt', 'desc')),
+        (snap) => {
+          setter(snap.docs.map((d) => d.data() as T));
+        },
+        (err) => {
+          console.warn(`Unable to load ${colName}:`, err);
+        }
+      );
+    };
+
+    const unsubInquiries = subscribeOperationsCollection<SiteInquiry>(
+      'site_inquiries',
+      setInquiries
+    );
+    const unsubApplications = subscribeOperationsCollection<CareerApplication>(
+      'career_applications',
+      setCareerApplications
+    );
+    const unsubTracking = subscribeOperationsCollection<TrackingCase>(
+      'tracking_cases',
+      setTrackingCases
+    );
+    const unsubOrders = subscribeOperationsCollection<ProductOrder>(
+      'product_orders',
+      setProductOrders
+    );
+
     return () => {
       unsubAdmins();
       unsubBackup();
+      unsubInquiries();
+      unsubApplications();
+      unsubTracking();
+      unsubOrders();
     };
   }, [authReady, authUser, isAdmin]);
 
@@ -1121,6 +1295,323 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // ---------------------------------------------------------------------------
+  // Public Customer Intake Submissions & Admin Operations Management
+  // ---------------------------------------------------------------------------
+  const submitInquiry = useCallback(
+    async (input: {
+      source: 'contact-page' | 'contact-modal';
+      fullName: string;
+      email: string;
+      company?: string;
+      serviceCategory: string;
+      message: string;
+    }): Promise<string> => {
+      const id = generateSubmissionRefId('SAM-INQ');
+      const path = `site_inquiries/${id}`;
+      try {
+        const cleanCompany = input.company?.trim();
+        const payload = stripUndefined({
+          id,
+          source: input.source,
+          fullName: input.fullName.trim().slice(0, 120),
+          email: input.email.trim().slice(0, 160),
+          company: cleanCompany ? cleanCompany.slice(0, 140) : undefined,
+          serviceCategory: (input.serviceCategory.trim() || 'General Inquiry').slice(0, 100),
+          message: input.message.trim().slice(0, 3000),
+          status: 'new',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        await setDoc(doc(db, 'site_inquiries', id), payload);
+        return id;
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      }
+    },
+    []
+  );
+
+  const submitCareerApplication = useCallback(
+    async (input: {
+      roleId: string;
+      roleTitle: string;
+      fullName: string;
+      email: string;
+      phone: string;
+      city: string;
+      githubUrl?: string;
+      portfolioUrl?: string;
+      trackAnswerOne: string;
+      trackAnswerTwo: string;
+      availability: string;
+      coverNote?: string;
+      cvFileName: string;
+      cvUrl?: string;
+    }): Promise<string> => {
+      const id = generateSubmissionRefId('SAM-APP');
+      const path = `career_applications/${id}`;
+      try {
+        const payload = stripUndefined({
+          id,
+          roleId: (input.roleId.trim() || 'open-application').slice(0, 128),
+          roleTitle: input.roleTitle.trim().slice(0, 180),
+          fullName: input.fullName.trim().slice(0, 120),
+          email: input.email.trim().slice(0, 160),
+          phone: input.phone.trim().slice(0, 40),
+          city: input.city.trim().slice(0, 100),
+          githubUrl: input.githubUrl?.trim() ? input.githubUrl.trim().slice(0, 300) : undefined,
+          portfolioUrl: input.portfolioUrl?.trim()
+            ? input.portfolioUrl.trim().slice(0, 300)
+            : undefined,
+          trackAnswerOne: input.trackAnswerOne.trim().slice(0, 600),
+          trackAnswerTwo: input.trackAnswerTwo.trim().slice(0, 2000),
+          availability: input.availability.trim().slice(0, 80),
+          coverNote: input.coverNote?.trim() ? input.coverNote.trim().slice(0, 1500) : undefined,
+          cvFileName: input.cvFileName.trim().slice(0, 200),
+          cvUrl: input.cvUrl?.trim() ? input.cvUrl.trim().slice(0, 600) : undefined,
+          status: 'submitted',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        await setDoc(doc(db, 'career_applications', id), payload);
+        return id;
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      }
+    },
+    []
+  );
+
+  const submitTrackingCase = useCallback(
+    async (input: {
+      category: TrackingCategoryId;
+      categoryLabel: string;
+      feeLabel: string;
+      deviceModel: string;
+      serialOrImei: string;
+      lastSeenLocation: string;
+      incidentDate: string;
+      incidentDetails: string;
+      proofType: string;
+      proofFileName: string;
+      proofUrl?: string;
+      ownerName: string;
+      ownerEmail: string;
+      callbackPhone: string;
+      momoNumber: string;
+    }): Promise<string> => {
+      const id = generateSubmissionRefId('SAM-TRK');
+      const path = `tracking_cases/${id}`;
+      try {
+        const payload = stripUndefined({
+          id,
+          category: input.category,
+          categoryLabel: input.categoryLabel.trim().slice(0, 80),
+          feeLabel: input.feeLabel.trim().slice(0, 40),
+          deviceModel: input.deviceModel.trim().slice(0, 140),
+          serialOrImei: input.serialOrImei.trim().slice(0, 140),
+          lastSeenLocation: input.lastSeenLocation.trim().slice(0, 160),
+          incidentDate: input.incidentDate.trim().slice(0, 40),
+          incidentDetails: input.incidentDetails.trim().slice(0, 2400),
+          proofType: input.proofType.trim().slice(0, 100),
+          proofFileName: input.proofFileName.trim().slice(0, 200),
+          proofUrl: input.proofUrl?.trim() ? input.proofUrl.trim().slice(0, 600) : undefined,
+          ownerName: input.ownerName.trim().slice(0, 120),
+          ownerEmail: input.ownerEmail.trim().slice(0, 160),
+          callbackPhone: input.callbackPhone.trim().slice(0, 40),
+          momoNumber: input.momoNumber.trim().slice(0, 40),
+          paymentStatus: 'pending',
+          recoveryStage: 'intake_received',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        await setDoc(doc(db, 'tracking_cases', id), payload);
+        return id;
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      }
+    },
+    []
+  );
+
+  const submitProductOrder = useCallback(
+    async (input: {
+      customerName: string;
+      customerPhone: string;
+      customerEmail?: string;
+      deliveryCity: string;
+      notes?: string;
+      items: ProductOrderLineItem[];
+      totalItems: number;
+      fixedSubtotalXaf: number;
+      hasQuoteItems: boolean;
+      installationRequested: boolean;
+    }): Promise<string> => {
+      const id = generateSubmissionRefId('SAM-ORD');
+      const path = `product_orders/${id}`;
+      try {
+        const sanitizedItems = input.items.slice(0, 25).map((item) =>
+          stripUndefined({
+            productId: item.productId.slice(0, 128),
+            sku: item.sku.slice(0, 40),
+            name: item.name.slice(0, 140),
+            categoryLabel: item.categoryLabel.slice(0, 80),
+            pricingType: item.pricingType,
+            priceAmount: item.priceAmount.slice(0, 60),
+            unitPriceXaf: item.unitPriceXaf,
+            quantity: Math.max(1, Math.min(99, item.quantity)),
+            includeInstallation: Boolean(item.includeInstallation),
+          })
+        );
+        const payload = stripUndefined({
+          id,
+          customerName: input.customerName.trim().slice(0, 120),
+          customerPhone: input.customerPhone.trim().slice(0, 40),
+          customerEmail: input.customerEmail?.trim()
+            ? input.customerEmail.trim().slice(0, 160)
+            : undefined,
+          deliveryCity: input.deliveryCity.trim().slice(0, 120),
+          notes: input.notes?.trim() ? input.notes.trim().slice(0, 1200) : undefined,
+          items: sanitizedItems,
+          totalItems: Math.max(1, input.totalItems),
+          fixedSubtotalXaf: Math.max(0, input.fixedSubtotalXaf),
+          hasQuoteItems: Boolean(input.hasQuoteItems),
+          installationRequested: Boolean(input.installationRequested),
+          status: 'new',
+          installationStatus: input.installationRequested
+            ? 'pending_schedule'
+            : 'not_needed',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        await setDoc(doc(db, 'product_orders', id), payload);
+        return id;
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      }
+    },
+    []
+  );
+
+  const updateInquiry = useCallback(
+    async (id: string, patch: { status: InquiryStatus; adminNotes?: string }) => {
+      const path = `site_inquiries/${id}`;
+      try {
+        await updateDoc(doc(db, 'site_inquiries', id), {
+          status: patch.status,
+          adminNotes: (patch.adminNotes ?? '').trim().slice(0, 1500),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    },
+    []
+  );
+
+  const deleteInquiry = useCallback(async (id: string) => {
+    const path = `site_inquiries/${id}`;
+    try {
+      await deleteDoc(doc(db, 'site_inquiries', id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  }, []);
+
+  const updateCareerApplication = useCallback(
+    async (id: string, patch: { status: ApplicationStatus; reviewerNotes?: string }) => {
+      const path = `career_applications/${id}`;
+      try {
+        await updateDoc(doc(db, 'career_applications', id), {
+          status: patch.status,
+          reviewerNotes: (patch.reviewerNotes ?? '').trim().slice(0, 1500),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    },
+    []
+  );
+
+  const deleteCareerApplication = useCallback(async (id: string) => {
+    const path = `career_applications/${id}`;
+    try {
+      await deleteDoc(doc(db, 'career_applications', id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  }, []);
+
+  const updateTrackingCase = useCallback(
+    async (
+      id: string,
+      patch: {
+        paymentStatus: TrackingPaymentStatus;
+        recoveryStage: TrackingRecoveryStage;
+        operatorNotes?: string;
+      }
+    ) => {
+      const path = `tracking_cases/${id}`;
+      try {
+        await updateDoc(doc(db, 'tracking_cases', id), {
+          paymentStatus: patch.paymentStatus,
+          recoveryStage: patch.recoveryStage,
+          operatorNotes: (patch.operatorNotes ?? '').trim().slice(0, 1500),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    },
+    []
+  );
+
+  const deleteTrackingCase = useCallback(async (id: string) => {
+    const path = `tracking_cases/${id}`;
+    try {
+      await deleteDoc(doc(db, 'tracking_cases', id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  }, []);
+
+  const updateProductOrder = useCallback(
+    async (
+      id: string,
+      patch: {
+        status: OrderStatus;
+        installationStatus: InstallationStatus;
+        scheduledDate?: string;
+        fulfillmentNotes?: string;
+      }
+    ) => {
+      const path = `product_orders/${id}`;
+      try {
+        await updateDoc(doc(db, 'product_orders', id), {
+          status: patch.status,
+          installationStatus: patch.installationStatus,
+          scheduledDate: (patch.scheduledDate ?? '').trim().slice(0, 60),
+          fulfillmentNotes: (patch.fulfillmentNotes ?? '').trim().slice(0, 1500),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+    },
+    []
+  );
+
+  const deleteProductOrder = useCallback(async (id: string) => {
+    const path = `product_orders/${id}`;
+    try {
+      await deleteDoc(doc(db, 'product_orders', id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  }, []);
+
   const syncAllToCloud = useCallback(
     async (overwrite = false): Promise<CloudSyncResult> => {
       setCloudSyncing(true);
@@ -1595,6 +2086,22 @@ export function SiteContentProvider({ children }: { children: ReactNode }) {
     backupManifest,
     lastSyncTime,
     cloudSyncing,
+    submitInquiry,
+    submitCareerApplication,
+    submitTrackingCase,
+    submitProductOrder,
+    inquiries,
+    careerApplications,
+    trackingCases,
+    productOrders,
+    updateInquiry,
+    deleteInquiry,
+    updateCareerApplication,
+    deleteCareerApplication,
+    updateTrackingCase,
+    deleteTrackingCase,
+    updateProductOrder,
+    deleteProductOrder,
   };
 
   return (

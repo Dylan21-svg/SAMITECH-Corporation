@@ -11,6 +11,7 @@ import {
   Laptop,
   Loader2,
   Paperclip,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
@@ -103,7 +104,7 @@ export function TrackingIntakeModal({
   onClose,
   onOpenLegal,
 }: TrackingIntakeModalProps) {
-  const { settings, buildWhatsAppUrl } = useSiteContent();
+  const { settings, buildWhatsAppUrl, submitTrackingCase } = useSiteContent();
   const { shouldReduceMotion } = useMotionConfigValues();
   const proofInputRef = useRef<HTMLInputElement>(null);
 
@@ -136,6 +137,13 @@ export function TrackingIntakeModal({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [uploadedProofCache, setUploadedProofCache] = useState<{
+    fileName: string;
+    fileSize: number;
+    url: string | null;
+  } | null>(null);
   const [confirmedCase, setConfirmedCase] = useState<{
     caseId: string;
     proofUrl: string | null;
@@ -169,6 +177,9 @@ export function TrackingIntakeModal({
     setConfirmedCase(null);
     setErrors({});
     setSubmitting(false);
+    setUploadProgress(null);
+    setSubmitError(null);
+    setUploadedProofCache(null);
     setDeviceModel('');
     setSerialOrImei('');
     setLastSeenLocation('');
@@ -229,6 +240,8 @@ export function TrackingIntakeModal({
     }
 
     clearError('proofFile');
+    setUploadedProofCache(null);
+    setSubmitError(null);
     setProofFile(file);
   };
 
@@ -296,27 +309,74 @@ export function TrackingIntakeModal({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!validateStep3()) return;
 
+    setSubmitError(null);
     setSubmitting(true);
     try {
       let proofUrl: string | null = null;
       let fallbackUsed = false;
+
       if (proofFile) {
-        const res = await uploadDocumentToCloudStorage(proofFile, 'tracking-proofs');
-        proofUrl = res.url;
-        fallbackUsed = !res.url;
+        if (
+          uploadedProofCache &&
+          uploadedProofCache.fileName === proofFile.name &&
+          uploadedProofCache.fileSize === proofFile.size &&
+          uploadedProofCache.url
+        ) {
+          proofUrl = uploadedProofCache.url;
+          setUploadProgress(100);
+        } else {
+          setUploadProgress(5);
+          const res = await uploadDocumentToCloudStorage(
+            proofFile,
+            'tracking-proofs',
+            (pct) => setUploadProgress(pct)
+          );
+          proofUrl = res.url;
+          fallbackUsed = !res.url;
+          if (res.url) {
+            setUploadedProofCache({
+              fileName: proofFile.name,
+              fileSize: proofFile.size,
+              url: res.url,
+            });
+          }
+        }
       }
 
-      const caseId = `SAM-TRK-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      const caseId = await submitTrackingCase({
+        category,
+        categoryLabel: selectedTier.label,
+        feeLabel: selectedTier.feeLabel,
+        deviceModel: deviceModel.trim(),
+        serialOrImei: serialOrImei.trim(),
+        lastSeenLocation: lastSeenLocation.trim(),
+        incidentDate: incidentDate.trim(),
+        incidentDetails: incidentDetails.trim(),
+        proofType: proofType.trim(),
+        proofFileName: proofFile?.name ?? 'ownership-proof',
+        proofUrl: proofUrl ?? undefined,
+        ownerName: ownerName.trim(),
+        ownerEmail: ownerEmail.trim(),
+        callbackPhone: callbackPhone.trim(),
+        momoNumber: normalizedMomoDisplay.trim(),
+      });
+
       setConfirmedCase({
         caseId,
         proofUrl,
         proofName: proofFile?.name ?? 'ownership-proof',
         storageFallbackUsed: fallbackUsed,
       });
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && !err.message.startsWith('{')
+          ? err.message
+          : 'Unable to log your tracking case right now. Please check your connection and retry.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -384,6 +444,10 @@ export function TrackingIntakeModal({
 
                 <div className="rounded-xl bg-[#F8FAFF] border border-slate-200 p-4 text-left space-y-2 text-xs text-slate-700 max-w-lg mx-auto">
                   <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500">Case Docket Status</span>
+                    <span className="font-bold text-emerald-700">Saved in Operations Desk</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Device &amp; Identifier</span>
                     <span className="font-semibold text-[#07133B] font-mono">
                       {deviceModel} · {serialOrImei}
@@ -400,12 +464,12 @@ export function TrackingIntakeModal({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Ownership Proof</span>
                     <span className={confirmedCase.proofUrl ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
-                      {confirmedCase.proofName} {confirmedCase.proofUrl ? '(Cloud Stored)' : '(Ready for Dispatch)'}
+                      {confirmedCase.proofName} {confirmedCase.proofUrl ? '(Cloud Stored)' : '(Attach via WhatsApp)'}
                     </span>
                   </div>
                   {confirmedCase.storageFallbackUsed && (
                     <p className="pt-1.5 border-t border-slate-200 text-[11px] text-amber-800 leading-relaxed">
-                      Because Cloud Storage CORS/API rules are pending activation, tap below to dispatch your case details &amp; attach your receipt photo directly on our 24/7 Operations WhatsApp line ({settings.phone}).
+                      Your recovery case record is saved. Because Cloud Storage upload was blocked, tap below to send your case reference &amp; attach your receipt photo on our 24/7 Operations WhatsApp line ({settings.phone}).
                     </p>
                   )}
                 </div>
@@ -937,6 +1001,42 @@ export function TrackingIntakeModal({
                         </p>
                       )}
                     </div>
+                    {submitError && (
+                      <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-[#DC2626] space-y-2">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{submitError}</span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleSubmit()}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DC2626] text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          <span>Retry Case Submission</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {submitting && uploadProgress !== null && (
+                      <div className="rounded-xl bg-teal-50 border border-teal-200 px-3.5 py-2.5 space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-[#0F766E]">
+                          <span>
+                            {uploadProgress < 100
+                              ? 'Uploading ownership proof...'
+                              : 'Proof Uploaded · Logging Tracking Case...'}
+                          </span>
+                          <span className="tabular-nums">{uploadProgress}%</span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-white overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-[#0F766E] to-[#002BFF] transition-all duration-200"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

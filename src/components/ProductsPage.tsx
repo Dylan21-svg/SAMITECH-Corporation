@@ -4,14 +4,18 @@ import {
   Check,
   Eye,
   FileText,
+  Plus,
+  ShoppingCart,
   Star,
 } from 'lucide-react';
 import {
+  formatXaf,
   PRODUCT_CATEGORIES,
   PRODUCTS_HERO_MEDIA,
   type ProductCategoryId,
   type SamitechProduct,
 } from '../data/productsData';
+import { useCart } from '../context/CartContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { Reveal } from './MotionPrimitives';
 import { ProductsPageSkeleton } from './PageSkeletons';
@@ -23,7 +27,6 @@ import {
   TrustBoltSolidIcon,
   TrustHeadsetBoldIcon,
   TrustShieldSolidIcon,
-  WhatsAppCircleIcon,
 } from './ProductsIcons';
 
 interface ProductsPageProps {
@@ -41,10 +44,19 @@ export function ProductsPage({
     featuredProduct,
     catalogProducts,
     collectionLoaded,
-    buildProductWhatsAppUrl,
     buildWhatsAppUrl,
   } = useSiteContent();
+  const { addItem, openCart, totalCount, fixedSubtotalXaf, quoteItemCount } = useCart();
   const [activeCategory, setActiveCategory] = useState<ProductCategoryId>('all');
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
+
+  const handleQuickAdd = (product: SamitechProduct, includeInstallation: boolean) => {
+    addItem(product, 1, includeInstallation);
+    setJustAddedId(product.id);
+    window.setTimeout(() => {
+      setJustAddedId((prev) => (prev === product.id ? null : prev));
+    }, 2000);
+  };
 
   const visibleProducts = useMemo(() => {
     if (activeCategory === 'all') return catalogProducts;
@@ -169,6 +181,35 @@ export function ProductsPage({
       {/* MAIN PRODUCT CATALOG CONTENT */}
       <section className="py-7 sm:py-9 lg:py-11">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+          {/* ACTIVE CART SUMMARY BAR */}
+          {totalCount > 0 && (
+            <div className="rounded-2xl bg-white border border-[#C7D7F9] shadow-[0_8px_24px_rgba(0,68,255,0.08)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#EEF3FF] text-[#0044FF] flex items-center justify-center shrink-0">
+                  <ShoppingCart className="w-4 h-4" />
+                </div>
+                <div className="text-xs sm:text-sm">
+                  <span className="font-extrabold text-[#0A1944] tabular-nums">
+                    {totalCount} item{totalCount === 1 ? '' : 's'} in Hardware Cart
+                  </span>
+                  <span className="text-slate-500 mx-2">·</span>
+                  <span className="font-bold text-[#0044FF] tabular-nums">
+                    {fixedSubtotalXaf > 0 ? formatXaf(fixedSubtotalXaf) : 'Custom Quote'}
+                    {quoteItemCount > 0 && fixedSubtotalXaf > 0 ? ' + Quote' : ''}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={openCart}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#003BFF] to-[#0070FF] text-white text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 cursor-pointer"
+              >
+                <span>Review Cart &amp; Send to WhatsApp</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* FEATURED PRODUCT HORIZONTAL SPOTLIGHT CARD */}
           {showFeaturedSpotlight && featuredProduct && (
             <Reveal direction="bottom" delay={0.04}>
@@ -264,16 +305,24 @@ export function ProductsPage({
                       </div>
 
                       <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1.5 sm:gap-2.5">
-                        <a
-                          href={buildProductWhatsAppUrl(featuredProduct, true)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#0044FF] to-[#0070FF] hover:from-[#0033CC] hover:to-[#0055FF] text-white text-[11px] sm:text-sm font-bold shadow-[0_6px_16px_rgba(0,68,255,0.28)] transition-all whitespace-nowrap"
+                        <button
+                          type="button"
+                          onClick={() => handleQuickAdd(featuredProduct, true)}
+                          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#0044FF] to-[#0070FF] hover:from-[#0033CC] hover:to-[#0055FF] text-white text-[11px] sm:text-sm font-bold shadow-[0_6px_16px_rgba(0,68,255,0.28)] transition-all whitespace-nowrap cursor-pointer"
                         >
-                          <WhatsAppCircleIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          <span>Order via WhatsApp</span>
-                          <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                        </a>
+                          {justAddedId === featuredProduct.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2.6} />
+                              <span>Added to Cart</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              <span>Add to Cart</span>
+                              <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                            </>
+                          )}
+                        </button>
 
                         <button
                           type="button"
@@ -281,7 +330,7 @@ export function ProductsPage({
                           className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-full bg-white border border-[#0044FF]/35 hover:border-[#0044FF] hover:bg-[#F2F6FF] text-[#0044FF] text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                          <span>View Details</span>
+                          <span>Configure / Specs</span>
                         </button>
                       </div>
                     </div>
@@ -403,28 +452,31 @@ export function ProductsPage({
                     </div>
 
                     <div className="flex items-center gap-1.5 sm:gap-2">
-                      <a
-                        href={buildProductWhatsAppUrl(product, false)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#0044FF] to-[#0070FF] hover:from-[#0033CC] hover:to-[#0055FF] text-white text-[10.5px] sm:text-xs font-bold shadow-[0_4px_12px_rgba(0,68,255,0.25)] transition-all whitespace-nowrap"
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAdd(product, false)}
+                        className="flex-1 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 py-1.5 sm:px-3.5 sm:py-2.5 rounded-full bg-gradient-to-r from-[#0044FF] to-[#0070FF] hover:from-[#0033CC] hover:to-[#0055FF] text-white text-[10.5px] sm:text-xs font-bold shadow-[0_4px_12px_rgba(0,68,255,0.25)] transition-all whitespace-nowrap cursor-pointer"
                       >
-                        <WhatsAppCircleIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        <span className="sm:hidden">
-                          {product.pricingType === 'fixed' ? 'Buy Now' : 'Quote'}
-                        </span>
-                        <span className="hidden sm:inline">
-                          {product.pricingType === 'fixed' ? 'Order via WhatsApp' : 'Quote on WhatsApp'}
-                        </span>
-                      </a>
+                        {justAddedId === product.id ? (
+                          <>
+                            <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={2.6} />
+                            <span>Added</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                            <span>Add to Cart</span>
+                          </>
+                        )}
+                      </button>
 
                       <button
                         type="button"
                         onClick={() => onSelectProduct(product)}
                         className="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 rounded-full bg-white border border-[#0044FF]/35 hover:border-[#0044FF] hover:bg-[#F2F6FF] text-[#0044FF] text-[10.5px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        <span className="sm:hidden">Specs</span>
-                        <span className="hidden sm:inline">View Specs</span>
+                        <span className="sm:hidden">Details</span>
+                        <span className="hidden sm:inline">View Details</span>
                         <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
                       </button>
                     </div>

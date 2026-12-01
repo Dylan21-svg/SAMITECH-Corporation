@@ -126,12 +126,27 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://samitech237.com/legal</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://samitech237.com/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
     <loc>https://samitech237.com/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://samitech237.com/warranty-refunds</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://samitech237.com/cookies</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>

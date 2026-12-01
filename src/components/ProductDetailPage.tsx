@@ -20,6 +20,7 @@ import {
   Plus,
   Rocket,
   ShieldCheck,
+  ShoppingCart,
   Wrench,
   X,
   Zap,
@@ -30,6 +31,7 @@ import {
   type ProductTrustItem,
   type SamitechProduct,
 } from '../data/productsData';
+import { useCart } from '../context/CartContext';
 import { useSiteContent } from '../context/SiteContentContext';
 import { SAMITECH_EASE } from './MotionPrimitives';
 import { ProductDetailPageSkeleton } from './PageSkeletons';
@@ -85,9 +87,11 @@ export function ProductDetailPage({
   onOpenContact,
 }: ProductDetailPageProps) {
   const { products, collectionLoaded, buildProductWhatsAppUrl } = useSiteContent();
+  const { addItem, openCart, totalCount } = useCart();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [includeInstallation, setIncludeInstallation] = useState(true);
+  const [justAdded, setJustAdded] = useState(false);
   const [activeTab, setActiveTab] = useState<ProductDetailTab>('about');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -99,10 +103,16 @@ export function ProductDetailPage({
     setActiveImageIndex(0);
     setQuantity(1);
     setIncludeInstallation(true);
+    setJustAdded(false);
     setActiveTab('about');
     setOpenFaqIndex(0);
     setIsLightboxOpen(false);
   }, [product.id]);
+
+  const handleAddToCart = () => {
+    addItem(product, quantity, includeInstallation);
+    setJustAdded(true);
+  };
 
   const gallery = product.gallery.length > 0
     ? product.gallery
@@ -199,14 +209,28 @@ export function ProductDetailPage({
             </li>
           </ol>
 
-          <button
-            type="button"
-            onClick={onBackToProducts}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#0044FF] hover:text-[#0028B8] transition-colors cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
-            <span>Back to Catalog</span>
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={openCart}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#DCE6F8] hover:border-[#0044FF] text-xs font-bold text-[#0A1944] hover:text-[#0044FF] shadow-2xs transition-colors cursor-pointer"
+            >
+              <ShoppingCart className="w-3.5 h-3.5 text-[#0044FF]" aria-hidden="true" />
+              <span>Cart</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-[#EEF3FF] text-[#0044FF] text-[10.5px] font-extrabold tabular-nums">
+                {totalCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onBackToProducts}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#0044FF] hover:text-[#0028B8] transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
+              <span>Back to Catalog</span>
+            </button>
+          </div>
         </nav>
 
         {/* HERO PRODUCT STAGE: MULTI-IMAGE GALLERY (LEFT) + ORDER CONFIGURATOR (RIGHT) */}
@@ -448,14 +472,17 @@ export function ProductDetailPage({
               </span>
             </button>
 
-            {/* Stepper + Order via WhatsApp + View Specs CTA Cluster */}
+            {/* Stepper + Add to Cart + Go to Cart / View Specs CTA Cluster */}
             <div className="space-y-2.5">
               <div className="flex items-center gap-2.5 sm:gap-3">
                 {/* Quantity Stepper Pill */}
                 <div className="inline-flex items-center h-11 sm:h-12 px-1.5 rounded-full bg-white border border-[#C7D7F9] shadow-xs shrink-0">
                   <button
                     type="button"
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    onClick={() => {
+                      setQuantity((q) => Math.max(1, q - 1));
+                      setJustAdded(false);
+                    }}
                     disabled={quantity <= 1}
                     aria-label="Decrease quantity"
                     className="w-8 h-8 rounded-full flex items-center justify-center text-[#0A1944] hover:bg-[#EEF3FF] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
@@ -470,7 +497,10 @@ export function ProductDetailPage({
                   </span>
                   <button
                     type="button"
-                    onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                    onClick={() => {
+                      setQuantity((q) => Math.min(99, q + 1));
+                      setJustAdded(false);
+                    }}
                     aria-label="Increase quantity"
                     className="w-8 h-8 rounded-full flex items-center justify-center text-[#0A1944] hover:bg-[#EEF3FF] transition-colors cursor-pointer"
                   >
@@ -478,31 +508,69 @@ export function ProductDetailPage({
                   </button>
                 </div>
 
-                {/* Primary Order via WhatsApp Button */}
-                <a
-                  href={whatsAppOrderUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 h-11 sm:h-12 inline-flex items-center justify-center gap-2 px-4 sm:px-6 rounded-full bg-gradient-to-r from-[#003BFF] to-[#0070FF] hover:from-[#002BD6] hover:to-[#0055EE] text-white text-sm sm:text-[15px] font-bold shadow-[0_8px_22px_rgba(0,68,255,0.32)] hover:shadow-[0_12px_28px_rgba(0,68,255,0.42)] active:scale-[0.98] transition-all whitespace-nowrap"
+                {/* Primary Add to Cart Button */}
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className="flex-1 h-11 sm:h-12 inline-flex items-center justify-center gap-2 px-4 sm:px-6 rounded-full bg-gradient-to-r from-[#003BFF] to-[#0070FF] hover:from-[#002BD6] hover:to-[#0055EE] text-white text-sm sm:text-[15px] font-bold shadow-[0_8px_22px_rgba(0,68,255,0.32)] hover:shadow-[0_12px_28px_rgba(0,68,255,0.42)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
                 >
-                  <WhatsAppCircleIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
-                  <span>
-                    {product.pricingType === 'fixed' ? 'Order via WhatsApp' : 'Quote via WhatsApp'}
-                  </span>
-                  <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                </a>
+                  <ShoppingCart className="w-4 h-4 sm:w-[18px] sm:h-[18px]" strokeWidth={2.2} aria-hidden="true" />
+                  <span>{justAdded ? 'Added to Cart' : 'Add to Cart'}</span>
+                  {justAdded ? (
+                    <Check className="w-4 h-4 shrink-0" strokeWidth={2.6} aria-hidden="true" />
+                  ) : (
+                    <Plus className="w-4 h-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                  )}
+                </button>
               </div>
 
-              {/* Secondary Outlined View Specs CTA */}
-              <button
-                type="button"
-                onClick={handleJumpToSpecs}
-                className="w-full h-11 inline-flex items-center justify-center gap-2 px-5 rounded-full bg-white border border-[#0044FF]/35 hover:border-[#0044FF] hover:bg-[#F2F6FF] text-[#0A1944] hover:text-[#0044FF] text-sm font-bold transition-colors cursor-pointer"
-              >
-                <Eye className="w-4 h-4 text-[#0044FF]" strokeWidth={2} aria-hidden="true" />
-                <span>View Specs</span>
-                <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
-              </button>
+              {justAdded && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-emerald-800">
+                    Added {quantity} unit{quantity === 1 ? '' : 's'} ({includeInstallation ? 'with installation' : 'hardware only'}) to cart.
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={onBackToProducts}
+                      className="font-bold text-[#0A1944] hover:text-[#0044FF] cursor-pointer"
+                    >
+                      Add More Items
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openCart}
+                      className="inline-flex items-center gap-1 font-extrabold text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                    >
+                      <span>Go to Cart ({totalCount})</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Secondary Actions Row: Go to Cart (when items in cart) + View Specs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={openCart}
+                  className="h-11 inline-flex items-center justify-center gap-2 px-4 rounded-full bg-[#EEF4FF] border border-[#C7D7F9] hover:border-[#0044FF] text-[#003BFF] text-sm font-bold transition-colors cursor-pointer"
+                >
+                  <ShoppingCart className="w-4 h-4" strokeWidth={2.1} aria-hidden="true" />
+                  <span className="tabular-nums">
+                    {totalCount > 0 ? `Go to Cart (${totalCount})` : 'Open Cart'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleJumpToSpecs}
+                  className="h-11 inline-flex items-center justify-center gap-2 px-4 rounded-full bg-white border border-[#0044FF]/35 hover:border-[#0044FF] hover:bg-[#F2F6FF] text-[#0A1944] hover:text-[#0044FF] text-sm font-bold transition-colors cursor-pointer"
+                >
+                  <Eye className="w-4 h-4 text-[#0044FF]" strokeWidth={2} aria-hidden="true" />
+                  <span>View Specs</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>

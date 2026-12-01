@@ -36,6 +36,7 @@ import {
   type TrackingDeviceCategory,
 } from './components/TrackingIntakeModal';
 import { BackToTopButton } from './components/BackToTopButton';
+import { CartDrawer } from './components/CartDrawer';
 import {
   WhatsAppBrandIcon,
   WhatsAppFloatingButton,
@@ -165,10 +166,16 @@ function getCanonicalPathForRoute(route: RouteResolution): string {
       return '/services';
     case 'service-detail':
       return route.serviceSlug ? `/services/${route.serviceSlug}` : '/services';
+    case 'legal':
+      return '/legal';
     case 'privacy':
       return '/privacy';
     case 'terms':
       return '/terms';
+    case 'warranty-refunds':
+      return '/warranty-refunds';
+    case 'cookies':
+      return '/cookies';
     default:
       return '/';
   }
@@ -187,12 +194,34 @@ function resolveRouteFromLocation(): RouteResolution {
     return { page: 'control-panel', serviceSlug: null, memberSlug: null, productId: null };
   }
 
+  if (
+    combined === '/legal' ||
+    combined === '/legal-notice' ||
+    combined === '/imprint' ||
+    hash === '#/legal'
+  ) {
+    return { page: 'legal', serviceSlug: null, memberSlug: null, productId: null };
+  }
+
   if (combined === '/privacy' || hash === '#/privacy') {
     return { page: 'privacy', serviceSlug: null, memberSlug: null, productId: null };
   }
 
   if (combined === '/terms' || hash === '#/terms') {
     return { page: 'terms', serviceSlug: null, memberSlug: null, productId: null };
+  }
+
+  if (
+    combined === '/warranty-refunds' ||
+    combined === '/refund-policy' ||
+    combined === '/warranty' ||
+    hash === '#/warranty-refunds'
+  ) {
+    return { page: 'warranty-refunds', serviceSlug: null, memberSlug: null, productId: null };
+  }
+
+  if (combined === '/cookies' || combined === '/cookie-policy' || hash === '#/cookies') {
+    return { page: 'cookies', serviceSlug: null, memberSlug: null, productId: null };
   }
 
   if (combined === '/about' || hash === '#/about') {
@@ -374,12 +403,21 @@ export default function App() {
     } else if (activePage === 'contact') {
       title = `Contact Our Engineering Desk | ${brand}`;
       description = `Reach ${brand} in Buea / Douala via ${settings.phone}, ${settings.email}, or WhatsApp for rapid technical consultations.`;
+    } else if (activePage === 'legal') {
+      title = `Corporate Legal Notice & Imprint | ${brand}`;
+      description = `Corporate identification, Cameroon/OHADA governing law, intellectual property, and compliance disclosures for ${brand}.`;
     } else if (activePage === 'privacy') {
       title = `Privacy Policy & Data Protection | ${brand}`;
-      description = `Read ${brand} data collection, resume & ownership-receipt retention, and privacy disclosures.`;
+      description = `Read ${brand} data collection, hardware order, resume, & ownership-receipt retention disclosures.`;
     } else if (activePage === 'terms') {
       title = `Terms of Service & Tracking Compliance | ${brand}`;
       description = `Review ${brand} engineering engagements, Authorized Equipment Tracking proof mandates, and MTN Mobile Money refund terms.`;
+    } else if (activePage === 'warranty-refunds') {
+      title = `Hardware Warranty, Delivery & Refund Policy | ${brand}`;
+      description = `Review ${brand} XAF pricing, installation scheduling, 90-day workmanship warranty, 7-day DOA exchanges, and MoMo refund eligibility.`;
+    } else if (activePage === 'cookies') {
+      title = `Cookie & Local Storage Policy | ${brand}`;
+      description = `Understand how ${brand} uses strictly necessary cart localStorage and admin auth tokens with zero third-party ad tracking.`;
     } else if (activePage === 'control-panel') {
       title = `Control Panel | ${brand}`;
       description = `Administrative content and telemetry management portal for ${brand}.`;
@@ -428,16 +466,15 @@ export default function App() {
       return;
     }
 
-    if (page === 'privacy') {
-      setRouteState({ page: 'privacy', serviceSlug: null, memberSlug: null, productId: null });
-      pushCleanPath('/privacy');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    if (page === 'terms') {
-      setRouteState({ page: 'terms', serviceSlug: null, memberSlug: null, productId: null });
-      pushCleanPath('/terms');
+    if (
+      page === 'legal' ||
+      page === 'privacy' ||
+      page === 'terms' ||
+      page === 'warranty-refunds' ||
+      page === 'cookies'
+    ) {
+      setRouteState({ page, serviceSlug: null, memberSlug: null, productId: null });
+      pushCleanPath(page === 'legal' ? '/legal' : `/${page}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -747,7 +784,11 @@ export default function App() {
                   }
                 />
               </motion.div>
-            ) : activePage === 'privacy' || activePage === 'terms' ? (
+            ) : activePage === 'legal' ||
+              activePage === 'privacy' ||
+              activePage === 'terms' ||
+              activePage === 'warranty-refunds' ||
+              activePage === 'cookies' ? (
               <motion.div
                 key={`legal-${activePage}`}
                 initial={{ opacity: 0, y: 6 }}
@@ -1682,21 +1723,44 @@ export default function App() {
 
               {/* Slim Legal Bar */}
               <div className="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300/75 pr-12 sm:pr-20">
-                <div>© 2026 {settings.legalName} · {settings.location} · {settings.availability}</div>
-                <div className="flex items-center gap-4 shrink-0">
+                <div>
+                  © 2026 {settings.legalName} · Founded {settings.founded} · {settings.location} · {settings.domain}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('legal')}
+                    className="hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Legal Notice
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleNavigate('privacy')}
-                    className="hover:text-white transition-colors cursor-pointer"
+                    className="hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                   >
                     Privacy Policy
                   </button>
                   <button
                     type="button"
                     onClick={() => handleNavigate('terms')}
-                    className="hover:text-white transition-colors cursor-pointer"
+                    className="hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                   >
                     Terms of Service
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('warranty-refunds')}
+                    className="hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Warranty &amp; Refunds
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('cookies')}
+                    className="hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Cookie Policy
                   </button>
                 </div>
               </div>
@@ -1735,6 +1799,10 @@ export default function App() {
             handleNavigate(doc);
           }}
         />
+
+        {activePage !== 'control-panel' && (
+          <CartDrawer onOpenLegal={(doc) => handleNavigate(doc)} />
+        )}
       </div>
     </MotionConfig>
   );

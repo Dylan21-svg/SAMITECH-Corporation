@@ -1,7 +1,13 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import { getDownloadURL, getStorage, ref, uploadBytes, uploadString } from 'firebase/storage';
+import {
+  getDownloadURL,
+  getStorage,
+  ref,
+  uploadBytesResumable,
+  uploadString,
+} from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
@@ -32,7 +38,8 @@ export interface StorageUploadResult {
 
 export async function uploadDocumentToCloudStorage(
   file: File,
-  folder = 'uploads'
+  folder = 'uploads',
+  onProgress?: (percent: number) => void
 ): Promise<StorageUploadResult> {
   try {
     const safeName = file.name
@@ -40,13 +47,48 @@ export async function uploadDocumentToCloudStorage(
       .replace(/[^a-z0-9._-]+/g, '-')
       .slice(0, 80);
     const storageRef = ref(storage, `${folder}/${Date.now()}-${safeName}`);
-    await withTimeout(
-      uploadBytes(storageRef, file, {
+    onProgress?.(5);
+
+    const url = await new Promise<string>((resolve, reject) => {
+      const task = uploadBytesResumable(storageRef, file, {
         contentType: file.type || 'application/octet-stream',
-      }),
-      15000
-    );
-    const url = await withTimeout(getDownloadURL(storageRef), 15000);
+      });
+      const timer = window.setTimeout(() => {
+        try {
+          task.cancel();
+        } catch {
+          // ignore cancel errors
+        }
+        reject(new Error('Cloud Storage upload timed out.'));
+      }, 22000);
+
+      task.on(
+        'state_changed',
+        (snapshot) => {
+          if (snapshot.totalBytes > 0) {
+            const pct = Math.min(
+              95,
+              Math.max(8, Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 95))
+            );
+            onProgress?.(pct);
+          }
+        },
+        (err) => {
+          window.clearTimeout(timer);
+          reject(err);
+        },
+        () => {
+          window.clearTimeout(timer);
+          getDownloadURL(task.snapshot.ref)
+            .then((downloadUrl) => {
+              onProgress?.(100);
+              resolve(downloadUrl);
+            })
+            .catch(reject);
+        }
+      );
+    });
+
     return { url };
   } catch (err) {
     const message =
