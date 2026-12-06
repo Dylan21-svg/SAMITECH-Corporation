@@ -436,7 +436,7 @@ service cloud.firestore {
         && isStr(data.databaseId, 1, 140)
         && isStr(data.storageBucket, 1, 160)
         && data.storageSynced is bool
-        && isOptStr(data, 'storageUrl', 500)
+        && isOptStr(data, 'storageUrl', 1500)
         && isStr(data.syncedByEmail, 3, 180)
         && data.recordCount is number
         && data.assetCount is number
@@ -496,7 +496,7 @@ service cloud.firestore {
         && isStr(data.availability, 1, 80)
         && isOptStr(data, 'coverNote', 1500)
         && isStr(data.cvFileName, 1, 200)
-        && isOptStr(data, 'cvUrl', 600)
+        && isOptStr(data, 'cvUrl', 1500)
         && data.status in ['submitted', 'shortlisted', 'interview', 'rejected']
         && isOptStr(data, 'reviewerNotes', 1500)
         && data.createdAt is timestamp
@@ -530,7 +530,7 @@ service cloud.firestore {
         && isStr(data.incidentDetails, 10, 2400)
         && isStr(data.proofType, 1, 100)
         && isStr(data.proofFileName, 1, 200)
-        && isOptStr(data, 'proofUrl', 600)
+        && isOptStr(data, 'proofUrl', 1500)
         && isStr(data.ownerName, 1, 120)
         && isStr(data.ownerEmail, 3, 160)
         && isStr(data.callbackPhone, 6, 40)
@@ -599,6 +599,7 @@ service cloud.firestore {
           'aboutKpis', 'aboutValues', 'aboutMilestones',
           'growthTelemetry', 'uptimeSlaTelemetry', 'careerPerks',
           'privacyPolicySections', 'termsOfServiceSections',
+          'legalNoticeSections', 'refundWarrantySections', 'cookiePolicySections',
           'updatedAt'
         ])
         && incoming().diff(existing()).changedKeys().hasOnly([
@@ -608,6 +609,7 @@ service cloud.firestore {
           'aboutKpis', 'aboutValues', 'aboutMilestones',
           'growthTelemetry', 'uptimeSlaTelemetry', 'careerPerks',
           'privacyPolicySections', 'termsOfServiceSections',
+          'legalNoticeSections', 'refundWarrantySections', 'cookiePolicySections',
           'updatedAt'
         ]);
       allow delete: if false;

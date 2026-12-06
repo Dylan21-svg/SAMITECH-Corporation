@@ -193,9 +193,9 @@ export function ServiceEditorDrawer({
         contactCategory: form.contactCategory.trim() || form.title.trim(),
         accentColor: form.accentColor.trim().length >= 4 ? form.accentColor.trim() : '#003BFF',
         imageAlt: form.imageAlt.trim() || form.title.trim(),
-        offerings: form.offerings.filter((o) => o.trim().length > 0),
-        deliverables: form.deliverables.filter((d) => d.trim().length > 0),
-        techStack: form.techStack.filter((t) => t.trim().length > 0),
+        offerings: form.offerings.map((o) => o.trim()).filter(Boolean),
+        deliverables: form.deliverables.map((d) => d.trim()).filter(Boolean),
+        techStack: form.techStack.map((t) => t.trim()).filter(Boolean),
         capabilities: form.capabilities.filter((c) => c.title.trim() && c.description.trim()),
         processSteps: form.processSteps.filter((p) => p.title.trim() && p.detail.trim()),
         metrics: form.metrics.filter((m) => m.value.trim() && m.label.trim()),
@@ -361,11 +361,11 @@ export function ServiceEditorDrawer({
             <label className="text-xs font-semibold text-slate-700">Tech Stack / Platforms (Comma separated)</label>
             <input
               type="text"
-              value={form.techStack.join(', ')}
+              value={form.techStack.join(',')}
               onChange={(e) =>
                 setForm({
                   ...form,
-                  techStack: e.target.value.split(',').map((s) => s.trim()),
+                  techStack: e.target.value.split(','),
                 })
               }
               className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs"
@@ -814,10 +814,10 @@ export function TeamMemberEditorDrawer({
         imageAlt: form.imageAlt.trim() || form.name.trim(),
         bio: resolvedBio,
         aboutMe: resolvedAbout,
-        specialties: form.specialties.filter((s) => s.trim().length > 0),
-        skills: form.skills.filter((s) => s.trim().length > 0),
-        languages: form.languages.filter((s) => s.trim().length > 0),
-        achievements: form.achievements.filter((s) => s.trim().length > 0),
+        specialties: form.specialties.map((s) => s.trim()).filter(Boolean),
+        skills: form.skills.map((s) => s.trim()).filter(Boolean),
+        languages: form.languages.map((s) => s.trim()).filter(Boolean),
+        achievements: form.achievements.map((s) => s.trim()).filter(Boolean),
       });
       onClose();
     } catch (err) {
@@ -945,9 +945,9 @@ export function TeamMemberEditorDrawer({
           <label className="text-xs font-semibold text-slate-700">Technical Skills (Comma separated)</label>
           <textarea
             rows={3}
-            value={form.skills.join(', ')}
+            value={form.skills.join(',')}
             onChange={(e) =>
-              setForm({ ...form, skills: e.target.value.split(',').map((s) => s.trim()) })
+              setForm({ ...form, skills: e.target.value.split(',') })
             }
             className="w-full p-2.5 rounded-lg border border-slate-200 text-xs"
           />

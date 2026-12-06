@@ -2205,7 +2205,7 @@ export function ControlPanelPage({
                     { id: 'contact', label: 'Contact & Identity' },
                     { id: 'about', label: 'About KPIs & Story' },
                     { id: 'telemetry', label: 'Charts & Career Perks' },
-                    { id: 'legal', label: 'Privacy & Terms Pages' },
+                    { id: 'legal', label: 'Legal & Policy Pages' },
                   ] as const
                 ).map((sub) => (
                   <button
@@ -2780,7 +2780,7 @@ export function ControlPanelPage({
                               const next = [...settingsDraft.privacyPolicySections];
                               next[idx] = {
                                 ...sec,
-                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                bullets: e.target.value.split('\n'),
                               };
                               setSettingsDraft({ ...settingsDraft, privacyPolicySections: next });
                             }}
@@ -2830,7 +2830,7 @@ export function ControlPanelPage({
                               const next = [...settingsDraft.termsOfServiceSections];
                               next[idx] = {
                                 ...sec,
-                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                bullets: e.target.value.split('\n'),
                               };
                               setSettingsDraft({ ...settingsDraft, termsOfServiceSections: next });
                             }}
@@ -2880,7 +2880,7 @@ export function ControlPanelPage({
                               const next = [...settingsDraft.legalNoticeSections];
                               next[idx] = {
                                 ...sec,
-                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                bullets: e.target.value.split('\n'),
                               };
                               setSettingsDraft({ ...settingsDraft, legalNoticeSections: next });
                             }}
@@ -2930,7 +2930,7 @@ export function ControlPanelPage({
                               const next = [...settingsDraft.refundWarrantySections];
                               next[idx] = {
                                 ...sec,
-                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                bullets: e.target.value.split('\n'),
                               };
                               setSettingsDraft({ ...settingsDraft, refundWarrantySections: next });
                             }}
@@ -2980,7 +2980,7 @@ export function ControlPanelPage({
                               const next = [...settingsDraft.cookiePolicySections];
                               next[idx] = {
                                 ...sec,
-                                bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                                bullets: e.target.value.split('\n'),
                               };
                               setSettingsDraft({ ...settingsDraft, cookiePolicySections: next });
                             }}

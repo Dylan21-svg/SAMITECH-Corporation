@@ -106,6 +106,22 @@ function isPdfFile(url?: string, fileName?: string): boolean {
   return probe.includes('.pdf');
 }
 
+function buildRecipientWhatsAppUrl(
+  rawPhone: string | undefined,
+  message: string,
+  fallbackUrl: (msg?: string) => string
+): string {
+  const cleaned = (rawPhone ?? '').replace(/\D/g, '').replace(/^00/, '');
+  let digits = cleaned;
+  if (/^6\d{8}$/.test(cleaned)) {
+    digits = `237${cleaned}`;
+  }
+  if (digits.length >= 8) {
+    return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  }
+  return fallbackUrl(message);
+}
+
 export function OperationsTabs({
   activeTab,
   onToast,
@@ -1277,8 +1293,10 @@ export function OperationsTabs({
                     <span>Email</span>
                   </a>
                   <a
-                    href={buildWhatsAppUrl(
-                      `Hello ${selectedApp.fullName}, regarding your SAMITECH Careers application (${selectedApp.id}) for ${selectedApp.roleTitle}.`
+                    href={buildRecipientWhatsAppUrl(
+                      selectedApp.phone,
+                      `Hello ${selectedApp.fullName}, regarding your SAMITECH Careers application (${selectedApp.id}) for ${selectedApp.roleTitle}.`,
+                      buildWhatsAppUrl
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1500,8 +1518,10 @@ export function OperationsTabs({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <a
-                href={buildWhatsAppUrl(
-                  `SAMITECH Recovery Desk Update — Case ${selectedCase.id} (${selectedCase.deviceModel})\nMoMo Status: ${TRACKING_PAYMENT_LABELS[casePaymentDraft]}\nCurrent Stage: ${TRACKING_STAGE_LABELS[caseStageDraft]}`
+                href={buildRecipientWhatsAppUrl(
+                  selectedCase.callbackPhone,
+                  `SAMITECH Recovery Desk Update — Case ${selectedCase.id} (${selectedCase.deviceModel})\nMoMo Status: ${TRACKING_PAYMENT_LABELS[casePaymentDraft]}\nCurrent Stage: ${TRACKING_STAGE_LABELS[caseStageDraft]}`,
+                  buildWhatsAppUrl
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1713,10 +1733,12 @@ export function OperationsTabs({
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <a
-                href={buildWhatsAppUrl(
+                href={buildRecipientWhatsAppUrl(
+                  selectedOrder.customerPhone,
                   `SAMITECH Hardware Desk — Order ${selectedOrder.id}\nStatus: ${ORDER_STATUS_LABELS[orderStatusDraft]}\nInstallation: ${INSTALLATION_STATUS_LABELS[orderInstallDraft]}${
                     orderScheduledDateDraft ? `\nScheduled: ${orderScheduledDateDraft}` : ''
-                  }`
+                  }`,
+                  buildWhatsAppUrl
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
